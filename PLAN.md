@@ -25,8 +25,8 @@ A user asks a question in plain English and gets the SQL, a results table and a 
 | 3 | Phase 0 basics | Skip only if you can already write a three-table join without help. |
 | 4 | Deployment host | Render for PostgreSQL + API (guide's example). Streamlit host to be chosen in Phase 6. |
 
-## Environment check (at planning time, 2026-12-22)
-- Python 3.10.0, Git 2.49, Node v24.18, `uv`/`uvx` installed.
+## Environment check (updated 2026-12-23)
+- Python 3.11.8 (used by `.venv` via `py -3.11`; system default is 3.10.0 — do not use it for this project), Git 2.49, Node v24.18, `uv`/`uvx` installed.
 - Docker CLI 29.4.3 installed, but **Docker Desktop is not running** — start it before Phase 1.
 - Nothing currently listening on port 5432 and no existing `pg` container was found.
 - `D:\genai` contains only the guide PDF and this plan; no project code exists yet.
@@ -37,9 +37,9 @@ A user asks a question in plain English and gets the SQL, a results table and a 
 ```bash
 mkdir chat-db && cd chat-db
 git init
-python -m venv .venv
-source .venv/bin/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install fastapi uvicorn langchain langchain-openai "psycopg[binary]" sqlglot python-dotenv streamlit pandas requests
+py -3.11 -m venv .venv     # Windows; elsewhere: python3.11 -m venv .venv
+.venv\Scripts\Activate.ps1  # Windows PowerShell; elsewhere: source .venv/bin/activate
+pip install fastapi uvicorn langchain langchain-openai "psycopg[binary]" sqlglot python-dotenv streamlit pandas requests pytest httpx
 # Start Docker Desktop first, then:
 docker run --name pg -e POSTGRES_PASSWORD=admin -p 127.0.0.1:5432:5432 -d postgres:17
 ```
@@ -189,7 +189,7 @@ chat-db/                      # project root (see open decision 1)
 |---------|---------------|
 | Cannot connect to database | Is the Docker container running? Is port 5432 already in use? |
 | Permission denied | Were the grants run inside the `chinook` database? |
-| pytest crashes with `NodeId ... has no attribute _str_cache` | Python 3.10.0 is too old for pytest 9; run `.venv\Scripts\python -m pip install "pytest<9"` |
+| pytest crashes with `NodeId ... has no attribute _str_cache` | `.venv` is running Python 3.10.0, which breaks pytest 9. Rebuild it with `py -3.11 -m venv .venv --clear` and reinstall dependencies |
 | Model invents columns | Print the schema and confirm it reaches the prompt |
 | API key error | Is `.env` in the folder where commands are run? |
 | Works locally, fails online | Check environment variables and the hosted database URL |
