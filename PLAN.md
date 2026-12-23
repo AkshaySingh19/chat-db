@@ -84,7 +84,8 @@ chat-db/                      # project root (see open decision 1)
   ui/         streamlit_app.py
   eval/       questions.json, run_eval.py
   db/         Chinook_PostgreSql.sql, create_reader.sql
-  tests/      conftest.py, test_db_reader.py
+  scripts/    phase2_check.py
+  tests/      conftest.py, test_db_reader.py, test_db.py, test_llm.py, test_phase2_check.py
   .env        (never committed)
   .env.example
   .gitignore
@@ -139,15 +140,16 @@ chat-db/                      # project root (see open decision 1)
 - **Notes:** the load script must create the `chinook` database before grants are applied in it. Credentials `reader`/`reader` are local-dev only.
 
 ## Phase 2: Question to SQL (week 2)
-- [ ] `app/db.py`
+- [x] `app/db.py`
   - `get_schema()`: query `information_schema.columns` and `pg_constraint` for public tables, columns, types and foreign keys; return a compact `table(col type, ...)` + FK text schema.
   - `run_query(sql)`: connect with `DATABASE_URL` (read-only `reader`), execute one query, return column names and at most 500 rows via `fetchmany(500)`.
-- [ ] `app/llm.py`
+- [x] `app/llm.py`
   - `model = init_chat_model(os.environ["MODEL"])`
   - `write_sql(question, schema, error=None)`: ask for one PostgreSQL `SELECT` returning only SQL; append the previous error when retrying; strip code fences.
   - Check LangChain version: `.text` on the response may need a fallback to `.content`.
-- [ ] Small test script to try 10 simple questions end to end (via `write_sql` + `run_query`)
-- **Checkpoint:** 10 simple questions such as "How many customers are there?" produce correct answers from the test script.
+- [x] Small test script to try 10 simple questions end to end (via `write_sql` + `run_query`): `scripts/phase2_check.py`
+- [ ] **Checkpoint:** 10 simple questions such as "How many customers are there?" produce correct answers from the test script. Needs a real API key and model name in `.env`.
+- **Tests:** `.venv\Scripts\python.exe -m pytest tests/ -q` (22 tests pass; DB tests need the `pg` container running).
 
 ## Phase 3: Safety, errors and API (week 3)
 - [ ] `app/safety.py`: parse with `sqlglot.parse(sql, read="postgres")`; reject unless there is exactly one statement and it is a query (`exp.Query`).
@@ -190,6 +192,7 @@ chat-db/                      # project root (see open decision 1)
 | Cannot connect to database | Is the Docker container running? Is port 5432 already in use? |
 | Permission denied | Were the grants run inside the `chinook` database? |
 | pytest crashes with `NodeId ... has no attribute _str_cache` | `.venv` is running Python 3.10.0, which breaks pytest 9. Rebuild it with `py -3.11 -m venv .venv --clear` and reinstall dependencies |
+| `KeyError: 'MODEL'` or API key error | Check `.env` has a real `OPENAI_API_KEY` and `MODEL=provider:model-name`; `.env` is loaded from the project root |
 | Model invents columns | Print the schema and confirm it reaches the prompt |
 | API key error | Is `.env` in the folder where commands are run? |
 | Works locally, fails online | Check environment variables and the hosted database URL |
@@ -202,4 +205,4 @@ chat-db/                      # project root (see open decision 1)
 - Why FastAPI and PostgreSQL?
 
 ## Next step
-Confirm the open decisions (especially the LLM provider/model and project folder), then start **Phase 1**. Stop there until the checkpoint passes.
+Put a real `OPENAI_API_KEY` and `MODEL` in `.env`, run `scripts/phase2_check.py` to pass the Phase 2 checkpoint, then start **Phase 3** (safety and API). Stop there until its checkpoint passes.
