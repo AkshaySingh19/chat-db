@@ -28,17 +28,17 @@ limiter = SlidingWindowLimiter(RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW_SECONDS)
 
 
 class Ask(BaseModel):
-    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
+    ]
 
 
 def _client_key(request: Request) -> str:
     """Identify the visitor: the proxy-added (right-most) X-Forwarded-For IP, else the socket."""
     forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded.strip():
-        # Proxies append the address they saw, so the right-most entry is the
-        # visitor. Earlier entries can be supplied by the visitor and must not
-        # be trusted (otherwise a spoofed header would bypass the limit).
-        return forwarded.split(",")[-1].strip()
+    parts = [part.strip() for part in forwarded.split(",") if part.strip()]
+    if parts:
+        return parts[-1]
     if request.client and request.client.host:
         return request.client.host
     return "unknown"
@@ -53,8 +53,9 @@ def health() -> dict[str, str]:
 @app.post("/ask")
 def ask(body: Ask, request: Request) -> dict[str, Any]:
     """Answer a question with generated SQL and rows, retrying up to 3 times."""
-    if not limiter.allow(_client_key(request)):
-        logger.warning("Rate limit hit for %s", _client_key(request))
+    client_key = _client_key(request)
+    if not limiter.allow(client_key):
+        logger.warning("Rate limit hit for %s", client_key)
         raise HTTPException(
             status_code=429,
             detail=RATE_LIMITED_MESSAGE,

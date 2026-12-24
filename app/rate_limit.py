@@ -2,7 +2,9 @@
 
 import threading
 import time
-from collections import defaultdict, deque
+from collections import deque
+
+MAX_KEYS = 1000
 
 
 class SlidingWindowLimiter:
@@ -12,15 +14,19 @@ class SlidingWindowLimiter:
         self.limit = limit
         self.window_seconds = window_seconds
         self.clock = clock
-        self._hits = defaultdict(deque)
+        self._hits = {}
         self._lock = threading.Lock()
 
     def allow(self, key):
         """Record a call for `key` and return False if it is over the limit."""
         now = self.clock()
+        cutoff = now - self.window_seconds
         with self._lock:
-            hits = self._hits[key]
-            cutoff = now - self.window_seconds
+            if len(self._hits) >= MAX_KEYS:
+                self._hits = {
+                    k: q for k, q in self._hits.items() if q and q[-1] > cutoff
+                }
+            hits = self._hits.setdefault(key, deque())
             while hits and hits[0] <= cutoff:
                 hits.popleft()
             if len(hits) >= self.limit:

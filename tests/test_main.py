@@ -201,6 +201,12 @@ def test_ask_requires_question_field():
     assert response.status_code == 422
 
 
+def test_ask_rejects_oversized_question():
+    response = client.post("/ask", json={"question": "x" * 1001})
+
+    assert response.status_code == 422
+
+
 def test_health_returns_ok():
     response = client.get("/health")
 
@@ -240,6 +246,18 @@ def test_rate_limit_is_counted_per_visitor(fake_write_sql, fake_run_query):
     spoofed = {"X-Forwarded-For": "198.51.100.99, 203.0.113.1"}
     assert client.post("/ask", json={"question": "Q"}, headers=spoofed).status_code == 429
     assert client.post("/ask", json={"question": "Q"}, headers=second).status_code == 200
+
+
+def test_rate_limit_ignores_empty_trailing_entry_in_x_forwarded_for(fake_write_sql, fake_run_query):
+    fake_write_sql("SELECT count(*) AS total FROM customer")
+    fake_run_query((["total"], [(59,)]))
+
+    trailing = {"X-Forwarded-For": "203.0.113.5, "}
+    clean = {"X-Forwarded-For": "203.0.113.5"}
+    for _ in range(main.limiter.limit):
+        assert client.post("/ask", json={"question": "Q"}, headers=trailing).status_code == 200
+
+    assert client.post("/ask", json={"question": "Q"}, headers=clean).status_code == 429
 
 
 def test_ask_answers_using_real_database(monkeypatch):

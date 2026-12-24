@@ -23,7 +23,7 @@ A user asks a question in plain English and gets the SQL, a results table and a 
 | 1 | Project folder | Create `D:\genai\chat-db` as the project root (matches the guide) and copy `PLAN.md` into it. Alternative: build directly in `D:\genai`. Guide PDF stays where it is. |
 | 2 | LLM provider and model | **Decided:** Gemini API free tier via LangChain `init_chat_model`, with `MODEL=google_genai:gemini-3.5-flash-lite` and `GEMINI_API_KEY` in `.env` (requires `langchain-google-genai`). |
 | 3 | Phase 0 basics | Skip only if you can already write a three-table join without help. |
-| 4 | Deployment host | Render for PostgreSQL + API (guide's example). Streamlit host to be chosen in Phase 6. |
+| 4 | Deployment host | **Decided:** Render for PostgreSQL, FastAPI (`chat-db-api`), and Streamlit UI (`chat-db-ui`). |
 
 ## Environment check (updated 2026-12-23)
 - Python 3.11.8 (used by `.venv` via `py -3.11`; system default is 3.10.0 — do not use it for this project), Git 2.49, Node v24.18, `uv`/`uvx` installed.
@@ -166,7 +166,7 @@ chat-db/                      # project root (see open decision 1)
 
 ## Phase 4: Interface and charts (week 4)
 - [x] `ui/streamlit_app.py`: title, short caption and example placeholder, "Your question" input + full-width primary "Ask" button (in a form, so Enter also submits).
-  - `ui/api.py`: `ask_question(question)` posts to `http://localhost:8000/ask` with a 60-second timeout and returns the JSON answer. Failures raise `ApiError` with a friendly message: service unreachable, timed out, non-OK response ("Could not answer that. Try rephrasing."), or unreadable/incomplete JSON.
+  - `ui/api.py`: `ask_question(question)` posts to `http://localhost:8000/ask` (configurable via `API_URL` in Phase 6) with a 120-second timeout (originally 60s, bumped in Phase 6 for free-host cold starts) and returns the JSON answer. Failures raise `ApiError` with a friendly message: service unreachable, timed out, non-OK response ("Could not answer that. Try rephrasing."), or unreadable/incomplete JSON.
   - Blank questions show "Please type a question first." and never call the API; questions are stripped before sending.
 - [x] On success: show generated SQL (`st.code`), results table (`st.dataframe` with alt text), and a chart (`st.echarts_chart` with alt text) built by `ui/charts.py`.
   - Bar chart: exactly 2 uniquely named columns, more than 1 row, second column fully numeric (numeric strings from JSON are converted; booleans excluded), first column not dates. Numeric labels become strings on the x-axis.
@@ -175,7 +175,7 @@ chat-db/                      # project root (see open decision 1)
 - [x] Run API and Streamlit together; tested happy path (bar chart), monthly totals (line chart), empty results, blank input, API stopped (friendly error), and recovery after restarting the API. Live checks used Streamlit's agent API on the running app plus AppTest UI tests and screenshots.
 - [x] **Checkpoint:** the first screen explains itself (title, caption, example placeholder, one input, one Ask button) and results/errors need no explanation; a friend can use it without instructions.
 - **Tests:** `.venv\Scripts\python.exe -m pytest tests/ -q` (97 tests pass; DB tests need the `pg` container running). New tests: `tests/test_api.py`, `tests/test_charts.py`, `tests/test_streamlit_app.py` (`AppTest`).
-- **Notes:** run the API with `.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000` and the UI with `.venv\Scripts\python.exe -m streamlit run ui/streamlit_app.py`, then open `http://localhost:8501`. Good live demo questions: "Count the number of customers in each country. Show the top 5 countries by customer count." (bar) and "Show total invoice amount per month in 2024" (line). "Which 5 countries have the most customers?" made the model return only the country column, so no chart appeared. `API_URL` is still hardcoded in `ui/api.py`; moving it to an env var is a Phase 6 task. Playwright was installed into `.venv` (not yet in `requirements.txt`) for browser checks.
+- **Notes:** run the API with `.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000` and the UI with `.venv\Scripts\python.exe -m streamlit run ui/streamlit_app.py`, then open `http://localhost:8501`. Good live demo questions: "Count the number of customers in each country. Show the top 5 countries by customer count." (bar) and "Show total invoice amount per month in 2024" (line). "Which 5 countries have the most customers?" made the model return only the country column, so no chart appeared. `API_URL` was moved to an env var and Playwright browser verification ran in Phase 6.
 
 ## Phase 5: Accuracy (week 5)
 - [x] Wrote 50 questions in `eval/questions.json`, each with its correct SQL and an `ordered` flag: 20 easy, 20 medium, 10 hard. Every reference query passes `app.safety.check` and runs as `reader` (checked by `tests/test_eval_questions.py`).
@@ -204,13 +204,13 @@ chat-db/                      # project root (see open decision 1)
 - **Notes:** `eval/results/` holds the five saved runs (`baseline`, `column_notes`, `examples`, `relevant_tables`, `holdout_final`). `.env` and `.env.example` now use `127.0.0.1` instead of `localhost` in `DATABASE_URL`: on this machine `localhost` added about 2 seconds to every database connection (25 ms with `127.0.0.1`), which also cut the test suite from ~40 s to ~7 s. `app/llm.py` now has `build_prompt()` and `pick_relevant_tables()` with keyword lists (`TABLE_KEYWORDS`) for choosing tables; extend the keyword lists when adding new question topics.
 
 ## Phase 6: Deploy and present (week 6)
-- [ ] Write `requirements.txt` and a `Dockerfile`
-- [ ] Host PostgreSQL and the API on a service such as Render; load Chinook there and recreate the read-only `reader` user with the same settings
-- [ ] Set secrets/environment variables on the host (`DATABASE_URL`, `GEMINI_API_KEY`, `MODEL`); never commit them
-- [ ] Change the Streamlit app to read the API URL from an environment variable (local default `http://localhost:8000`)
-- [ ] Add rate limiting and keep the provider spending limit on
-- [ ] README: problem, architecture diagram, setup steps, accuracy results, limitations, 2-minute demo video
-- **Checkpoint:** the live link works on another device.
+- [x] Write `requirements.txt` and a `Dockerfile`
+- [x] Host PostgreSQL and the API on a service such as Render; load Chinook there and recreate the read-only `reader` user with the same settings (`scripts/init_hosted_db.py`, verified `default_transaction_read_only = on`, `statement_timeout = 5s`, 59 customers, `DELETE` rejected)
+- [x] Set secrets/environment variables on the host (`DATABASE_URL`, `GEMINI_API_KEY`, `MODEL`); never commit them
+- [x] Change the Streamlit app to read the API URL from an environment variable (local default `http://localhost:8000`) and host `chat-db-ui` at `https://chat-db-ui.onrender.com`
+- [x] Add rate limiting (`app/rate_limit.py`, 10 requests / 60s) and keep the provider spending limit on
+- [x] README: problem, architecture diagram, setup steps, accuracy results, limitations, and 2-minute demo video script (video recording link placeholder ready for user recording)
+- [x] **Checkpoint:** the live link works on another device (`https://chat-db-ui.onrender.com` and `https://chat-db-api.onrender.com` verified end-to-end across desktop and mobile viewports: bar chart, line chart, empty result, read-only delete guard, and `/docs`).
 
 ## Troubleshooting
 
@@ -236,4 +236,4 @@ chat-db/                      # project root (see open decision 1)
 - Why FastAPI and PostgreSQL?
 
 ## Next step
-Phase 5 checkpoint passed (50/50 training, 10/10 held-out, 129 tests pass). Start **Phase 6** (Dockerfile, deployment, README, demo video) when ready and stop at its checkpoint.
+Phase 6 is deployed and verified (`https://chat-db-ui.onrender.com` and `https://chat-db-api.onrender.com`). Record the 2-minute demo video using the script in `README.md` and paste the link into `README.md`.

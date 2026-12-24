@@ -145,3 +145,20 @@ def test_table_alt_text_describes_the_result():
         submit(at, "Which countries have the most customers?")
 
     assert at.dataframe[0].alt == "Query results: 3 rows with columns country, customers"
+
+
+def test_duplicate_column_names_render_table_without_crashing():
+    answer = {
+        "sql": "SELECT g.name, t.name FROM genre g JOIN track t ON t.genre_id = g.genre_id LIMIT 2",
+        "columns": ["name", "name"],
+        "rows": [["Rock", "For Those About To Rock"], ["Jazz", "Desafinado"]],
+    }
+    with patch("api.ask_question", return_value=answer):
+        at = AppTest.from_file(APP).run()
+        submit(at, "Show genre and track names")
+
+    assert not at.exception
+    table = at.dataframe[0].value
+    assert list(table.columns) == ["name", "name_2"]
+    assert table.values.tolist() == [["Rock", "For Those About To Rock"], ["Jazz", "Desafinado"]]
+    assert not at.echarts_chart

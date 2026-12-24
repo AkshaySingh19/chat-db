@@ -24,6 +24,20 @@ with st.form("ask_form", border=False):
         "Ask", key="ask", type="primary", width="stretch"
     )
 
+def _unique_columns(columns):
+    """Disambiguate duplicate SQL column names so PyArrow/st.dataframe does not fail."""
+    seen = {}
+    unique = []
+    for name in map(str, columns):
+        count = seen.get(name, 0) + 1
+        while (candidate := name if count == 1 else f"{name}_{count}") in seen:
+            count += 1
+        seen[name] = count
+        seen[candidate] = 1
+        unique.append(candidate)
+    return unique
+
+
 if submitted:
     question = question.strip()
     if not question:
@@ -43,12 +57,17 @@ if submitted:
                 if df.empty:
                     st.info("The query returned no rows.")
                 else:
-                    row_word = "row" if len(df) == 1 else "rows"
+                    table_df = (
+                        df.set_axis(_unique_columns(df.columns), axis="columns")
+                        if df.columns.duplicated().any()
+                        else df
+                    )
+                    row_word = "row" if len(table_df) == 1 else "rows"
                     st.dataframe(
-                        df,
+                        table_df,
                         alt=(
-                            f"Query results: {len(df)} {row_word} with columns "
-                            f"{', '.join(map(str, df.columns))}"
+                            f"Query results: {len(table_df)} {row_word} with columns "
+                            f"{', '.join(map(str, table_df.columns))}"
                         ),
                     )
                     chart = charts.chart_spec(df)

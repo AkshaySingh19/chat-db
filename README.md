@@ -2,8 +2,8 @@
 
 Ask a question about a PostgreSQL database in plain English. The app shows the SQL it wrote, runs that SQL read-only, and displays the result as a table and (when the shape fits) a chart.
 
-- **Live app:** _not deployed yet — see [Deploy on Render](#deploy-on-render)_
-- **API docs:** `https://<your-api-service>.onrender.com/docs` once deployed
+- **Live app:** <https://chat-db-ui.onrender.com> (see [Deploy on Render](#deploy-on-render); free tier wakes in ~1 minute after 15 idle minutes)
+- **API docs:** <https://chat-db-api.onrender.com/docs>
 - **Demo video (2 minutes):** _to be recorded — script is in [Demo video](#demo-video-2-minutes)_
 
 Built against the [Chinook](https://github.com/lerocha/chinook-database) music-store database (11 tables, 3,503 tracks, 59 customers).
@@ -15,7 +15,7 @@ Most people who need answers from a database cannot write SQL. Giving a general-
 This project is a small, end-to-end answer to both problems:
 
 1. **Accuracy is measured, not assumed.** A 50-question training set and a 10-question held-out set compare the rows returned by the generated SQL with reference SQL.
-2. **Safety is layered.** Generated SQL must pass a parser check and then run as a `reader` role that can only `SELECT`, with a 5-second timeout and a 500-row cap. If the SQL is wrong, the database rejects it and the model gets one more attempt.
+2. **Safety is layered.** Generated SQL must pass a parser check and then run as a `reader` role that can only `SELECT`, with a 5-second timeout and a 500-row cap. If the SQL is wrong, the database rejects it and the model gets up to 3 attempts in total.
 
 ## What it does
 
@@ -23,7 +23,7 @@ This project is a small, end-to-end answer to both problems:
 - The model receives only the relevant tables (plus their direct foreign-key neighbours), short column notes and a few worked examples. Up to 3 attempts are made; the previous error is included when retrying.
 - A Streamlit interface shows the generated SQL, a results table and a chart (bar chart for a category + number, line chart for a date + number).
 - Errors are explained in plain language: blank input, rate limit, service unreachable, timeout, empty result or unanswerable question.
-- Per-visitor rate limiting protects the LLM quota: 10 questions per 60 seconds by default.
+- Rate limiting protects the LLM quota: 10 questions per 60 seconds per client IP on `POST /ask` (visitors using the hosted Streamlit UI share the UI service's bucket).
 
 ## Architecture
 
@@ -160,8 +160,9 @@ Try: "Count the number of customers in each country. Show the top 5 countries by
 | `GEMINI_API_KEY` | API | Google Gemini API key (secret) | required |
 | `MODEL` | API | LangChain model id | required (`google_genai:gemini-3.5-flash-lite`) |
 | `API_URL` | UI | Base URL of the FastAPI service | `http://localhost:8000` |
-| `RATE_LIMIT_REQUESTS` | API | Allowed `POST /ask` calls per visitor per window | `10` |
+| `RATE_LIMIT_REQUESTS` | API | Allowed `POST /ask` calls per client key per window | `10` |
 | `RATE_LIMIT_WINDOW_SECONDS` | API | Rate-limit window length in seconds | `60` |
+| `POSTGRES_PASSWORD` | Compose `db` | Superuser password for the local Compose database | `admin` |
 | `ADMIN_DATABASE_URL` | `scripts/init_hosted_db.py` only | Admin URL of a fresh hosted database | — |
 | `APP_ROLE` | Container | Set to `ui` to run Streamlit instead of FastAPI | unset (API) |
 | `PORT` | Container | Port to listen on; set by most hosts | `8000` / `8501` |
@@ -182,7 +183,7 @@ The suite covers the SQL safety rules, reader permissions, API retries and error
 
 ### 1. Push the repository to GitHub
 
-Render deploys from a Git repository. Push this project (never `.env`) to a public GitHub repository, for example `chat-db`.
+Render deploys from a Git repository. This project is pushed at <https://github.com/AkshaySingh19/chat-db> (never commit `.env`). If deploying your own fork, push to your GitHub repository first.
 
 ### 2. Create a free Render Postgres
 
@@ -231,7 +232,7 @@ Expect `('on',) ('5s',)`.
 - **Schema size.** `get_schema()` reads the whole public schema and keyword filtering (`TABLE_KEYWORDS` in `app/llm.py`) picks tables mentioned in the question plus their direct FK neighbours. It works well for Chinook's 11 tables but is not a substitute for embedding-based schema retrieval on a database with hundreds of tables. New question topics may need new keywords, column notes or examples.
 - **Evaluated on one database.** The 50 + 10 questions all target Chinook. Scores on another schema are unknown until a new eval set is written.
 - **LLM variability and one-shot SQL.** The model is not fully deterministic (±1–2 questions between runs). The app retries only when the parser, database or timeout raises an error; it cannot detect a query that runs but answers the wrong question. For high-stakes numbers, read the shown SQL.
-- **Rate limiting is best-effort.** It is in-memory per process, so it resets when the service restarts or Render spins it down, and it is keyed by client IP. It protects LLM quota from casual overuse, not a determined attacker; there is no login or API key on this public demo. Put a shared store (for example Redis) behind the limiter for multiple instances.
+- **Rate limiting is best-effort.** It is in-memory per process, so it resets when the service restarts or Render spins it down. On `POST /ask`, it keys by the right-most `X-Forwarded-For` IP (which assumes an appending reverse proxy like Render's edge; do not expose the API directly without a proxy if strict per-IP isolation is required). Because the Streamlit UI calls `/ask` server-side, all UI visitors share the UI service's bucket. It protects LLM quota from casual overuse, not a determined attacker; there is no login or API key on this public demo. Put a shared store (for example Redis) behind the limiter for multiple instances.
 - **Read-only `SELECT` is not cost-free.** Functions callable in a `SELECT` run with the reader's privileges, but the read-only role, 5-second statement timeout and 500-row cap are what contain expensive queries.
 - **Results are capped at 500 rows** and the response does not flag when more rows exist.
 - **Charts are intentionally simple.** A chart appears only when there are exactly two columns with a numeric or date value; everything else still shows as SQL + table.

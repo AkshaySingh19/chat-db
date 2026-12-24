@@ -52,3 +52,15 @@ def test_limiter_reset_clears_all_records():
     assert limiter.allow("a") is False
     limiter.reset()
     assert limiter.allow("a") is True
+
+
+def test_limiter_evicts_expired_keys_when_cache_grows():
+    clock = FakeClock()
+    limiter = SlidingWindowLimiter(1, 60, clock=clock)
+
+    for i in range(1005):
+        limiter.allow(f"old-{i}")
+    clock.now += 61
+    limiter.allow("fresh")
+
+    assert list(limiter._hits.keys()) == ["fresh"]
