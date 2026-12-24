@@ -11,6 +11,14 @@ from app import main
 client = TestClient(main.app)
 
 
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    """Give every test a fresh rate-limit window."""
+    main.limiter.reset()
+    yield
+    main.limiter.reset()
+
+
 @pytest.fixture
 def schema(monkeypatch):
     monkeypatch.setattr(main, "get_schema", lambda: "customer(customer_id integer)")
@@ -191,6 +199,47 @@ def test_ask_requires_question_field():
     response = client.post("/ask", json={})
 
     assert response.status_code == 422
+
+
+def test_health_returns_ok():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_ask_returns_429_after_the_rate_limit_is_reached(fake_write_sql, fake_run_query):
+    llm_calls = fake_write_sql("SELECT count(*) AS total FROM customer")
+    fake_run_query((["total"], [(59,)]))
+
+    for _ in range(main.limiter.limit):
+        assert client.post("/ask", json={"question": "How many customers?"}).status_code == 200
+
+    response = client.post("/ask", json={"question": "How many customers?"})
+
+    assert response.status_code == 429
+    assert response.json() == {
+        "detail": "Too many questions right now. Please wait a moment and try again."
+    }
+    assert response.headers["retry-after"] == "60"
+    assert len(llm_calls) == main.limiter.limit
+
+
+def test_rate_limit_is_counted_per_visitor(fake_write_sql, fake_run_query):
+    fake_write_sql("SELECT count(*) AS total FROM customer")
+    fake_run_query((["total"], [(59,)]))
+
+    # A proxy appends the address it saw on the right; the left part is visitor-controlled.
+    first = {"X-Forwarded-For": "198.51.100.7, 203.0.113.1"}
+    second = {"X-Forwarded-For": "203.0.113.2"}
+    for _ in range(main.limiter.limit):
+        assert client.post("/ask", json={"question": "Q"}, headers=first).status_code == 200
+
+    assert client.post("/ask", json={"question": "Q"}, headers=first).status_code == 429
+    # Changing the spoofable left-hand entry must not get a fresh allowance.
+    spoofed = {"X-Forwarded-For": "198.51.100.99, 203.0.113.1"}
+    assert client.post("/ask", json={"question": "Q"}, headers=spoofed).status_code == 429
+    assert client.post("/ask", json={"question": "Q"}, headers=second).status_code == 200
 
 
 def test_ask_answers_using_real_database(monkeypatch):

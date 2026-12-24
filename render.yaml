@@ -1,0 +1,53 @@
+# Render Blueprint: one free Postgres database, one API web service, one Streamlit UI service.
+# Deploy from the Render Dashboard: New + -> Blueprint -> pick this repo.
+# Render prompts for GEMINI_API_KEY. After the database exists, run
+# scripts/init_hosted_db.py, then add DATABASE_URL (the read-only reader URL) to
+# the chat-db-api service (see the "Deploy on Render" section of README.md).
+# DATABASE_URL is deliberately not listed here: Render preserves environment
+# variables that are set outside the Blueprint, and the reader URL is generated
+# after this Blueprint creates the database.
+#
+# Render Free plan limits: services sleep after 15 idle minutes and wake in about
+# a minute; free Postgres expires 30 days after creation. See README.md.
+
+databases:
+  - name: chat-db-postgres
+    plan: free
+    region: oregon
+    postgresMajorVersion: "17"
+    databaseName: chinook
+    user: chinook_admin
+
+services:
+  - type: web
+    name: chat-db-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MODEL
+        value: google_genai:gemini-3.5-flash-lite
+      - key: RATE_LIMIT_REQUESTS
+        value: "10"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+
+  - type: web
+    name: chat-db-ui
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: APP_ROLE
+        value: ui
+      - key: API_URL
+        fromService:
+          type: web
+          name: chat-db-api
+          envVarKey: RENDER_EXTERNAL_URL

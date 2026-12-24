@@ -1,0 +1,32 @@
+# Version control and tooling
+.git/
+.gitignore
+.agents/
+.venv/
+venv/
+.pytest_cache/
+**/__pycache__/
+*.py[cod]
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Not needed inside the image
+tests/
+eval/
+scripts/
+db/
+PLAN.md
+README.md
+*.md
+Dockerfile*
+compose.yaml
+docker-compose*.yaml
+render.yaml
+.dockerignore
+playwright-report/
+test-results/
+*.mp4
+*.mov
