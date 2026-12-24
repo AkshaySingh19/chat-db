@@ -98,7 +98,7 @@ scripts/      phase2_check.py, init_hosted_db.py (hosted database setup)
 tests/        pytest suite (unit, API, UI AppTest, DB integration)
 Dockerfile    Multi-stage image; APP_ROLE=ui runs Streamlit, otherwise FastAPI
 compose.yaml  Local Postgres + API + UI stack
-render.yaml   Render Blueprint (Postgres + API + UI)
+render.yaml   Render Blueprint (API + UI; expects an initialized Render Postgres)
 requirements.txt / requirements-dev.txt
 ```
 
@@ -178,40 +178,35 @@ The suite covers the SQL safety rules, reader permissions, API retries and error
 
 ## Deploy on Render
 
-[`render.yaml`](render.yaml) describes the deployment: one Render Postgres 17 instance, the FastAPI service and the Streamlit UI, all on the free plan in Oregon. The same `Dockerfile` runs both services (`APP_ROLE=ui` starts Streamlit; otherwise Uvicorn). The UI receives `API_URL` from the API service's `RENDER_EXTERNAL_URL`.
+[`render.yaml`](render.yaml) describes two free Docker web services in Oregon: the FastAPI API (`/health` check) and the Streamlit UI (`/_stcore/health` check). The same `Dockerfile` runs both (`APP_ROLE=ui` starts Streamlit; otherwise Uvicorn). The UI receives `API_URL` from the API service's `RENDER_EXTERNAL_URL`. The database is created separately because Render free workspaces allow only one free Postgres and it must be initialized before the API can use it.
 
 ### 1. Push the repository to GitHub
 
-Render deploys from a Git repository. Push this project (never `.env`) to a GitHub repository.
+Render deploys from a Git repository. Push this project (never `.env`) to a public GitHub repository, for example `chat-db`.
 
-### 2. Create the Blueprint
+### 2. Create a free Render Postgres
 
-In the Render Dashboard choose **New → Blueprint**, connect the repository and branch, and apply `render.yaml`. Render asks for `GEMINI_API_KEY` (enter the value from your local `.env`) and creates:
-
-- `chat-db-postgres` — free PostgreSQL 17, database `chinook`, admin user `chinook_admin`
-- `chat-db-api` — Docker web service, health check `/health`
-- `chat-db-ui` — Docker web service, health check `/_stcore/health`
-
-Render adds a suffix to resource names if they collide in your workspace; use the actual URLs and names shown in the dashboard.
+In the Render Dashboard choose **New → Postgres**, free plan, region **Oregon**. Wait until it is **Available**, open its **Connect** menu and copy both the **External Database URL** and the **Internal Database URL**.
 
 ### 3. Load Chinook and create the read-only `reader` role
 
-Wait until `chat-db-postgres` is **Available**, open its **Connect** menu and copy the **External Database URL** and the **Internal Database URL**. From your machine (with `.venv` installed):
+From your machine (with `.venv` installed):
 
 ```powershell
-$env:ADMIN_DATABASE_URL = "postgresql://chinook_admin:<password>@<external-host>/chinook?sslmode=require"
+$env:ADMIN_DATABASE_URL = "postgresql://<admin-user>:<password>@<external-host>/<database>?sslmode=require"
 .\.venv\Scripts\python.exe scripts\init_hosted_db.py --base-url "<internal-admin-url>"
 ```
 
-`init_hosted_db.py` loads Chinook, creates the `reader` login with a fresh random password, grants `SELECT` only, applies read-only transactions and a 5-second statement timeout, then verifies as `reader` that `SELECT count(*) FROM customer` returns 59 and `DELETE` is rejected. It prints the ready-to-use reader URL. Use the **internal** URL (as the base for the printed URL) for the API service so traffic stays on Render's private network. Remove `ADMIN_DATABASE_URL` from your shell afterwards (`Remove-Item Env:ADMIN_DATABASE_URL`); the admin URL is never needed by the running app.
+`init_hosted_db.py` loads Chinook, creates the `reader` login with a fresh random password, grants `SELECT` only, applies read-only transactions and a 5-second statement timeout, then verifies as `reader` over the external host that `SELECT count(*) FROM customer` returns 59 and `DELETE` is rejected. It prints the ready-to-use reader URL with the internal host (from `--base-url`), which is what the API service uses so database traffic stays on Render's private network. `--url-file PATH` writes it to a file instead of printing it. Remove `ADMIN_DATABASE_URL` from your shell afterwards (`Remove-Item Env:ADMIN_DATABASE_URL`); the admin URL is never needed by the running app.
 
-### 4. Point the API at the reader login
+### 4. Create the API and UI services
 
-In Render: **chat-db-api → Environment → Add Environment Variable**:
+In the Render Dashboard choose **New → Blueprint**, connect the repository and branch, and apply `render.yaml`. Render prompts for two secrets:
 
-- `DATABASE_URL` = the `postgresql://reader:...` URL printed by the script
+- `DATABASE_URL` — the `postgresql://reader:...` URL from the previous step
+- `GEMINI_API_KEY` — the value from your local `.env`
 
-Save; Render redeploys the API. `MODEL` and the rate-limit defaults are already set by the Blueprint. Render preserves environment variables that are not listed in `render.yaml`, so later Blueprint syncs will not remove `DATABASE_URL`.
+Render creates `chat-db-api` and `chat-db-ui` (it adds a suffix to names if they collide in your workspace; use the actual URLs and names shown in the dashboard). The Blueprint sets `MODEL` and the rate-limit defaults. Both secrets are `sync: false` in `render.yaml`, so they are entered in Render and never stored in this repository.
 
 ### 5. Verify the deployment
 

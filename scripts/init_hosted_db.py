@@ -164,8 +164,10 @@ def initialize(admin_url, base_url=None, password=None):
     with psycopg.connect(admin_url) as conn:
         loaded = _ensure_schema_loaded(conn)
         _ensure_reader_role(conn, password)
+    # Verify over the admin URL's host (reachable from here); --base-url is only
+    # for the URL the hosted API will use, e.g. Render's private network host.
+    customers = _verify_reader(build_reader_url(admin_url, password))
     reader_url = build_reader_url(base_url or admin_url, password)
-    customers = _verify_reader(reader_url)
     return {"reader_url": reader_url, "loaded": loaded, "customers": customers}
 
 

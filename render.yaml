@@ -1,22 +1,14 @@
-# Render Blueprint: one free Postgres database, one API web service, one Streamlit UI service.
-# Deploy from the Render Dashboard: New + -> Blueprint -> pick this repo.
-# Render prompts for GEMINI_API_KEY. After the database exists, run
-# scripts/init_hosted_db.py, then add DATABASE_URL (the read-only reader URL) to
-# the chat-db-api service (see the "Deploy on Render" section of README.md).
-# DATABASE_URL is deliberately not listed here: Render preserves environment
-# variables that are set outside the Blueprint, and the reader URL is generated
-# after this Blueprint creates the database.
+# Render Blueprint: one free Docker API web service and one free Docker Streamlit UI service.
+# Create a Render Postgres database in the workspace first (see README "Deploy on Render"),
+# load Chinook and create the reader login with scripts/init_hosted_db.py, then apply this
+# Blueprint from the Render Dashboard (New + -> Blueprint -> pick this repo).
+# Render prompts for DATABASE_URL (the read-only reader URL) and GEMINI_API_KEY.
+#
+# No database is declared here: the database must already exist and be initialized,
+# and Render free workspaces allow only one free Postgres database.
 #
 # Render Free plan limits: services sleep after 15 idle minutes and wake in about
 # a minute; free Postgres expires 30 days after creation. See README.md.
-
-databases:
-  - name: chat-db-postgres
-    plan: free
-    region: oregon
-    postgresMajorVersion: "17"
-    databaseName: chinook
-    user: chinook_admin
 
 services:
   - type: web
@@ -27,6 +19,8 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     envVars:
+      - key: DATABASE_URL
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: MODEL
