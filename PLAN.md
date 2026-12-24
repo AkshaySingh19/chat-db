@@ -85,7 +85,7 @@ chat-db/                      # project root (see open decision 1)
   eval/       questions.json, run_eval.py
   db/         Chinook_PostgreSql.sql, create_reader.sql
   scripts/    phase2_check.py
-  tests/      conftest.py, test_db_reader.py, test_db.py, test_llm.py, test_phase2_check.py
+  tests/      conftest.py, test_db_reader.py, test_db.py, test_llm.py, test_phase2_check.py, test_safety.py, test_main.py
   .env        (never committed)
   .env.example
   .gitignore
@@ -153,13 +153,16 @@ chat-db/                      # project root (see open decision 1)
 - **Notes:** provider is Gemini via `langchain-google-genai` 4.6.1 (`MODEL=google_genai:gemini-3.5-flash-lite`, key in `GEMINI_API_KEY`). Checkpoint script: `.venv\Scripts\python.exe scripts\phase2_check.py`.
 
 ## Phase 3: Safety, errors and API (week 3)
-- [ ] `app/safety.py`: parse with `sqlglot.parse(sql, read="postgres")`; reject unless there is exactly one statement and it is a query (`exp.Query`).
-  - Hardening option: walk the AST and reject any write nodes (`Insert`, `Update`, `Delete`, `Create`, `Drop`, `Alter`, `Command`, `Into`, etc.) so read-only queries that try to write are rejected even before reaching Postgres.
-- [ ] `app/main.py`: FastAPI `POST /ask` with Pydantic `Ask(question: str)`.
-  - Fetch schema once, then up to 3 attempts (initial + two retries): `write_sql(question, schema, error)` → `check(sql)` → `run_query(sql)`.
-  - Return `{"sql", "columns", "rows"}` on success; raise `HTTPException(400, "Could not answer. Try rephrasing.")` after 3 failures.
-- [ ] Run `uvicorn app.main:app --reload` from the project root and test at `http://localhost:8000/docs`
-- **Checkpoint:** "Delete all customers" changes nothing (row count unchanged). The read-only user is the main protection; the parser is a second layer.
+- [x] `app/safety.py`: parse with `sqlglot.parse(sql, read="postgres")`; reject unless there is exactly one statement and it is a query (`exp.Query`).
+  - Hardened: walks the parsed tree and rejects write/DDL/session nodes (`Insert`, `Update`, `Delete`, `Merge`, `Create`, `Drop`, `Alter`, `TruncateTable`, `Grant`, `Revoke`, `Copy`, transaction/set/show/command nodes, `Into`, `Lock`) — so `WITH d AS (DELETE ... RETURNING *) SELECT ...`, `SELECT ... INTO` and `SELECT ... FOR UPDATE` are rejected too.
+  - Parse errors and safety errors raise `ValueError`; the message is fed back to the LLM on the next attempt.
+- [x] `app/main.py`: FastAPI `POST /ask` with Pydantic `Ask` (question is stripped and must be non-empty; blank → 422).
+  - Fetch schema once, then up to 3 attempts: `write_sql(question, schema, error)` → `check(sql)` → `run_query(sql)`.
+  - Return `{"sql", "columns", "rows"}` on success (`jsonable_encoder` turns `Decimal` into JSON numbers and dates into ISO strings); raise `HTTPException(400, "Could not answer. Try rephrasing.")` after 3 failures.
+- [x] Run uvicorn from the project root and test at `http://localhost:8000/docs` (`/docs` 200, OpenAPI lists `/ask`).
+- [x] **Checkpoint:** "Delete all customers" changes nothing (row count unchanged, still 59 customers). The read-only user is the main protection; the parser is a second layer.
+- **Tests:** `.venv\Scripts\python.exe -m pytest tests/ -q` (63 tests pass; DB tests need the `pg` container running).
+- **Notes:** on 2026-12-24 live Gemini replied to "Delete all customers" with a harmless `SELECT 'Deletion is not allowed using SELECT' AS message;` (200, no data touched). The real `DELETE FROM customer` case is rejected by `check()` and covered by `tests/test_main.py::test_delete_all_customers_returns_400_and_changes_nothing`. Start the API with `.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000`.
 
 ## Phase 4: Interface and charts (week 4)
 - [ ] `ui/streamlit_app.py`: title, question input, `POST /ask` with 60s timeout, friendly error on failure
@@ -180,7 +183,7 @@ chat-db/                      # project root (see open decision 1)
 ## Phase 6: Deploy and present (week 6)
 - [ ] Write `requirements.txt` and a `Dockerfile`
 - [ ] Host PostgreSQL and the API on a service such as Render; load Chinook there and recreate the read-only `reader` user with the same settings
-- [ ] Set secrets/environment variables on the host (`DATABASE_URL`, `OPENAI_API_KEY`, `MODEL`); never commit them
+- [ ] Set secrets/environment variables on the host (`DATABASE_URL`, `GEMINI_API_KEY`, `MODEL`); never commit them
 - [ ] Change the Streamlit app to read the API URL from an environment variable (local default `http://localhost:8000`)
 - [ ] Add rate limiting and keep the provider spending limit on
 - [ ] README: problem, architecture diagram, setup steps, accuracy results, limitations, 2-minute demo video
@@ -207,4 +210,4 @@ chat-db/                      # project root (see open decision 1)
 - Why FastAPI and PostgreSQL?
 
 ## Next step
-Phase 2 checkpoint passed. Start **Phase 3** (safety and API) when ready and stop at its checkpoint.
+Phase 3 checkpoint passed. Start **Phase 4** (Streamlit interface and charts) when ready and stop at its checkpoint.
