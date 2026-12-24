@@ -1,0 +1,2285 @@
+{
+  "label": "relevant_tables",
+  "date": "2026-12-24T22:54:33",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "question_set": "train",
+  "summary": {
+    "total": 50,
+    "passed": 50,
+    "score": 1.0,
+    "by_difficulty": {
+      "easy": {
+        "passed": 20,
+        "total": 20
+      },
+      "medium": {
+        "passed": 20,
+        "total": 20
+      },
+      "hard": {
+        "passed": 10,
+        "total": 10
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "E01",
+      "difficulty": "easy",
+      "question": "How many customers are there?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS customer_count FROM customer",
+      "generated_sql": "SELECT count(*) FROM customer",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          59
+        ]
+      ],
+      "actual_rows": [
+        [
+          59
+        ]
+      ]
+    },
+    {
+      "id": "E02",
+      "difficulty": "easy",
+      "question": "How many tracks are there?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS track_count FROM track",
+      "generated_sql": "SELECT count(track_id) FROM track",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          3503
+        ]
+      ],
+      "actual_rows": [
+        [
+          3503
+        ]
+      ]
+    },
+    {
+      "id": "E03",
+      "difficulty": "easy",
+      "question": "How many albums are there?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS album_count FROM album",
+      "generated_sql": "SELECT count(*) FROM album",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          347
+        ]
+      ],
+      "actual_rows": [
+        [
+          347
+        ]
+      ]
+    },
+    {
+      "id": "E04",
+      "difficulty": "easy",
+      "question": "How many artists are there?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS artist_count FROM artist",
+      "generated_sql": "SELECT count(*) FROM artist",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          275
+        ]
+      ],
+      "actual_rows": [
+        [
+          275
+        ]
+      ]
+    },
+    {
+      "id": "E05",
+      "difficulty": "easy",
+      "question": "How many invoices were issued in 2024?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS invoice_count FROM invoice WHERE invoice_date >= '2024-01-01' AND invoice_date < '2025-01-01'",
+      "generated_sql": "SELECT count(*) AS invoice_count FROM invoice WHERE invoice_date >= '2024-01-01' AND invoice_date < '2025-01-01'",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          83
+        ]
+      ],
+      "actual_rows": [
+        [
+          83
+        ]
+      ]
+    },
+    {
+      "id": "E06",
+      "difficulty": "easy",
+      "question": "How many customers are from Canada?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS customer_count FROM customer WHERE country = 'Canada'",
+      "generated_sql": "SELECT count(*) FROM customer WHERE country = 'Canada'",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          8
+        ]
+      ],
+      "actual_rows": [
+        [
+          8
+        ]
+      ]
+    },
+    {
+      "id": "E07",
+      "difficulty": "easy",
+      "question": "How many customers are from Brazil?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS customer_count FROM customer WHERE country = 'Brazil'",
+      "generated_sql": "SELECT count(*) FROM customer WHERE country = 'Brazil'",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          5
+        ]
+      ],
+      "actual_rows": [
+        [
+          5
+        ]
+      ]
+    },
+    {
+      "id": "E08",
+      "difficulty": "easy",
+      "question": "How many Rock tracks are there?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS track_count FROM track t JOIN genre g ON g.genre_id = t.genre_id WHERE g.name = 'Rock'",
+      "generated_sql": "SELECT count(DISTINCT t.track_id) FROM track t JOIN genre g ON t.genre_id = g.genre_id WHERE g.name = 'Rock'",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          1297
+        ]
+      ],
+      "actual_rows": [
+        [
+          1297
+        ]
+      ]
+    },
+    {
+      "id": "E09",
+      "difficulty": "easy",
+      "question": "What is the total amount of all invoices?",
+      "ordered": false,
+      "reference_sql": "SELECT sum(total) AS total_amount FROM invoice",
+      "generated_sql": "SELECT sum(total) FROM invoice",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          2328.6
+        ]
+      ],
+      "actual_rows": [
+        [
+          2328.6
+        ]
+      ]
+    },
+    {
+      "id": "E10",
+      "difficulty": "easy",
+      "question": "How many invoices have a total greater than 20?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS invoice_count FROM invoice WHERE total > 20",
+      "generated_sql": "SELECT count(*) FROM invoice WHERE total > 20",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          4
+        ]
+      ],
+      "actual_rows": [
+        [
+          4
+        ]
+      ]
+    },
+    {
+      "id": "E11",
+      "difficulty": "easy",
+      "question": "How many employees are there?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS employee_count FROM employee",
+      "generated_sql": "SELECT count(*) FROM employee;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          8
+        ]
+      ],
+      "actual_rows": [
+        [
+          8
+        ]
+      ]
+    },
+    {
+      "id": "E12",
+      "difficulty": "easy",
+      "question": "How many genres are there?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS genre_count FROM genre",
+      "generated_sql": "SELECT count(*) FROM genre;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          25
+        ]
+      ],
+      "actual_rows": [
+        [
+          25
+        ]
+      ]
+    },
+    {
+      "id": "E13",
+      "difficulty": "easy",
+      "question": "What is the earliest invoice date?",
+      "ordered": false,
+      "reference_sql": "SELECT min(invoice_date)::date AS first_invoice_date FROM invoice",
+      "generated_sql": "SELECT min(invoice_date) FROM invoice",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "2021-01-01"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2021-01-01T00:00:00"
+        ]
+      ]
+    },
+    {
+      "id": "E14",
+      "difficulty": "easy",
+      "question": "What is the latest invoice date?",
+      "ordered": false,
+      "reference_sql": "SELECT max(invoice_date)::date AS last_invoice_date FROM invoice",
+      "generated_sql": "SELECT MAX(invoice_date) FROM invoice",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "2025-12-22"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2025-12-22T00:00:00"
+        ]
+      ]
+    },
+    {
+      "id": "E15",
+      "difficulty": "easy",
+      "question": "What is the price of the most expensive track?",
+      "ordered": false,
+      "reference_sql": "SELECT max(unit_price) AS max_price FROM track",
+      "generated_sql": "SELECT MAX(unit_price) FROM track",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          1.99
+        ]
+      ],
+      "actual_rows": [
+        [
+          1.99
+        ]
+      ]
+    },
+    {
+      "id": "E16",
+      "difficulty": "easy",
+      "question": "How many tracks have no composer listed?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS track_count FROM track WHERE composer IS NULL",
+      "generated_sql": "SELECT count(*) FROM track WHERE composer IS NULL",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          977
+        ]
+      ],
+      "actual_rows": [
+        [
+          977
+        ]
+      ]
+    },
+    {
+      "id": "E17",
+      "difficulty": "easy",
+      "question": "How many tracks are longer than 5 minutes (more than 300000 milliseconds)?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS track_count FROM track WHERE milliseconds > 300000",
+      "generated_sql": "SELECT count(*) FROM track WHERE milliseconds > 300000",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          1069
+        ]
+      ],
+      "actual_rows": [
+        [
+          1069
+        ]
+      ]
+    },
+    {
+      "id": "E18",
+      "difficulty": "easy",
+      "question": "How many playlists are there?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS playlist_count FROM playlist",
+      "generated_sql": "SELECT count(playlist_id) FROM playlist;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          18
+        ]
+      ],
+      "actual_rows": [
+        [
+          18
+        ]
+      ]
+    },
+    {
+      "id": "E19",
+      "difficulty": "easy",
+      "question": "How many customers have a fax number?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS customer_count FROM customer WHERE fax IS NOT NULL",
+      "generated_sql": "SELECT count(*) FROM customer WHERE fax IS NOT NULL;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          12
+        ]
+      ],
+      "actual_rows": [
+        [
+          12
+        ]
+      ]
+    },
+    {
+      "id": "E20",
+      "difficulty": "easy",
+      "question": "List the names of all genres in alphabetical order.",
+      "ordered": true,
+      "reference_sql": "SELECT name FROM genre ORDER BY name",
+      "generated_sql": "SELECT name FROM genre ORDER BY name",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Alternative"
+        ],
+        [
+          "Alternative & Punk"
+        ],
+        [
+          "Blues"
+        ],
+        [
+          "Bossa Nova"
+        ],
+        [
+          "Classical"
+        ],
+        [
+          "Comedy"
+        ],
+        [
+          "Drama"
+        ],
+        [
+          "Easy Listening"
+        ],
+        [
+          "Electronica/Dance"
+        ],
+        [
+          "Heavy Metal"
+        ],
+        [
+          "Hip Hop/Rap"
+        ],
+        [
+          "Jazz"
+        ],
+        [
+          "Latin"
+        ],
+        [
+          "Metal"
+        ],
+        [
+          "Opera"
+        ],
+        [
+          "Pop"
+        ],
+        [
+          "R&B/Soul"
+        ],
+        [
+          "Reggae"
+        ],
+        [
+          "Rock"
+        ],
+        [
+          "Rock And Roll"
+        ],
+        [
+          "Science Fiction"
+        ],
+        [
+          "Sci Fi & Fantasy"
+        ],
+        [
+          "Soundtrack"
+        ],
+        [
+          "TV Shows"
+        ],
+        [
+          "World"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Alternative"
+        ],
+        [
+          "Alternative & Punk"
+        ],
+        [
+          "Blues"
+        ],
+        [
+          "Bossa Nova"
+        ],
+        [
+          "Classical"
+        ],
+        [
+          "Comedy"
+        ],
+        [
+          "Drama"
+        ],
+        [
+          "Easy Listening"
+        ],
+        [
+          "Electronica/Dance"
+        ],
+        [
+          "Heavy Metal"
+        ],
+        [
+          "Hip Hop/Rap"
+        ],
+        [
+          "Jazz"
+        ],
+        [
+          "Latin"
+        ],
+        [
+          "Metal"
+        ],
+        [
+          "Opera"
+        ],
+        [
+          "Pop"
+        ],
+        [
+          "R&B/Soul"
+        ],
+        [
+          "Reggae"
+        ],
+        [
+          "Rock"
+        ],
+        [
+          "Rock And Roll"
+        ],
+        [
+          "Science Fiction"
+        ],
+        [
+          "Sci Fi & Fantasy"
+        ],
+        [
+          "Soundtrack"
+        ],
+        [
+          "TV Shows"
+        ],
+        [
+          "World"
+        ]
+      ]
+    },
+    {
+      "id": "M01",
+      "difficulty": "medium",
+      "question": "How many customers are there in each country? Show only countries with at least 4 customers. Return the country and the number of customers.",
+      "ordered": false,
+      "reference_sql": "SELECT country, count(*) AS customer_count FROM customer GROUP BY country HAVING count(*) >= 4",
+      "generated_sql": "SELECT country, count(*) AS customer_count FROM customer GROUP BY country HAVING count(*) >= 4 ORDER BY customer_count DESC, country",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "France",
+          5
+        ],
+        [
+          "USA",
+          13
+        ],
+        [
+          "Brazil",
+          5
+        ],
+        [
+          "Germany",
+          4
+        ],
+        [
+          "Canada",
+          8
+        ]
+      ],
+      "actual_rows": [
+        [
+          "USA",
+          13
+        ],
+        [
+          "Canada",
+          8
+        ],
+        [
+          "Brazil",
+          5
+        ],
+        [
+          "France",
+          5
+        ],
+        [
+          "Germany",
+          4
+        ]
+      ]
+    },
+    {
+      "id": "M02",
+      "difficulty": "medium",
+      "question": "Which 10 genres have the most tracks? Return the genre name and track count, highest count first.",
+      "ordered": true,
+      "reference_sql": "SELECT g.name, count(*) AS track_count FROM genre g JOIN track t ON t.genre_id = g.genre_id GROUP BY g.name ORDER BY track_count DESC, g.name LIMIT 10",
+      "generated_sql": "SELECT g.name, count(t.track_id) AS track_count FROM genre g JOIN track t ON t.genre_id = g.genre_id GROUP BY g.genre_id, g.name ORDER BY track_count DESC, g.name LIMIT 10",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Rock",
+          1297
+        ],
+        [
+          "Latin",
+          579
+        ],
+        [
+          "Metal",
+          374
+        ],
+        [
+          "Alternative & Punk",
+          332
+        ],
+        [
+          "Jazz",
+          130
+        ],
+        [
+          "TV Shows",
+          93
+        ],
+        [
+          "Blues",
+          81
+        ],
+        [
+          "Classical",
+          74
+        ],
+        [
+          "Drama",
+          64
+        ],
+        [
+          "R&B/Soul",
+          61
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Rock",
+          1297
+        ],
+        [
+          "Latin",
+          579
+        ],
+        [
+          "Metal",
+          374
+        ],
+        [
+          "Alternative & Punk",
+          332
+        ],
+        [
+          "Jazz",
+          130
+        ],
+        [
+          "TV Shows",
+          93
+        ],
+        [
+          "Blues",
+          81
+        ],
+        [
+          "Classical",
+          74
+        ],
+        [
+          "Drama",
+          64
+        ],
+        [
+          "R&B/Soul",
+          61
+        ]
+      ]
+    },
+    {
+      "id": "M03",
+      "difficulty": "medium",
+      "question": "Which artist has the most albums? Return the artist's name and the number of albums.",
+      "ordered": false,
+      "reference_sql": "SELECT ar.name, count(*) AS album_count FROM artist ar JOIN album al ON al.artist_id = ar.artist_id GROUP BY ar.name ORDER BY album_count DESC, ar.name LIMIT 1",
+      "generated_sql": "SELECT ar.name, count(al.album_id) AS album_count \nFROM artist ar \nJOIN album al ON ar.artist_id = al.artist_id \nGROUP BY ar.artist_id, ar.name \nORDER BY album_count DESC \nLIMIT 1;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Iron Maiden",
+          21
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Iron Maiden",
+          21
+        ]
+      ]
+    },
+    {
+      "id": "M04",
+      "difficulty": "medium",
+      "question": "Which artist has the most tracks? Return the artist's name and the number of tracks.",
+      "ordered": false,
+      "reference_sql": "SELECT ar.name, count(*) AS track_count FROM artist ar JOIN album al ON al.artist_id = ar.artist_id JOIN track t ON t.album_id = al.album_id GROUP BY ar.name ORDER BY track_count DESC, ar.name LIMIT 1",
+      "generated_sql": "SELECT ar.name, count(t.track_id) AS track_count \nFROM artist ar \nJOIN album al ON al.artist_id = ar.artist_id \nJOIN track t ON t.album_id = al.album_id \nGROUP BY ar.artist_id, ar.name \nORDER BY track_count DESC, ar.name \nLIMIT 1;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Iron Maiden",
+          213
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Iron Maiden",
+          213
+        ]
+      ]
+    },
+    {
+      "id": "M05",
+      "difficulty": "medium",
+      "question": "How many tracks are there for each media type? Return the media type name and the track count.",
+      "ordered": false,
+      "reference_sql": "SELECT m.name, count(*) AS track_count FROM media_type m JOIN track t ON t.media_type_id = m.media_type_id GROUP BY m.name",
+      "generated_sql": "SELECT m.name, count(t.track_id) FROM media_type m LEFT JOIN track t ON t.media_type_id = m.media_type_id GROUP BY m.media_type_id, m.name ORDER BY count(t.track_id) DESC, m.name",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "AAC audio file",
+          11
+        ],
+        [
+          "Protected MPEG-4 video file",
+          214
+        ],
+        [
+          "MPEG audio file",
+          3034
+        ],
+        [
+          "Protected AAC audio file",
+          237
+        ],
+        [
+          "Purchased AAC audio file",
+          7
+        ]
+      ],
+      "actual_rows": [
+        [
+          "MPEG audio file",
+          3034
+        ],
+        [
+          "Protected AAC audio file",
+          237
+        ],
+        [
+          "Protected MPEG-4 video file",
+          214
+        ],
+        [
+          "AAC audio file",
+          11
+        ],
+        [
+          "Purchased AAC audio file",
+          7
+        ]
+      ]
+    },
+    {
+      "id": "M06",
+      "difficulty": "medium",
+      "question": "How many customers does each sales support agent handle? Return the agent's full name as one column and the number of customers, highest first.",
+      "ordered": true,
+      "reference_sql": "SELECT e.first_name || ' ' || e.last_name AS agent_name, count(c.customer_id) AS customer_count FROM employee e JOIN customer c ON c.support_rep_id = e.employee_id WHERE e.title = 'Sales Support Agent' GROUP BY e.employee_id, e.first_name, e.last_name ORDER BY customer_count DESC",
+      "generated_sql": "SELECT e.first_name || ' ' || e.last_name AS employee_name, COUNT(c.customer_id) AS customer_count FROM employee e JOIN customer c ON e.employee_id = c.support_rep_id GROUP BY e.employee_id, e.first_name, e.last_name ORDER BY customer_count DESC",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Jane Peacock",
+          21
+        ],
+        [
+          "Margaret Park",
+          20
+        ],
+        [
+          "Steve Johnson",
+          18
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Jane Peacock",
+          21
+        ],
+        [
+          "Margaret Park",
+          20
+        ],
+        [
+          "Steve Johnson",
+          18
+        ]
+      ]
+    },
+    {
+      "id": "M07",
+      "difficulty": "medium",
+      "question": "Which billing country has the most invoices? Return the country and the invoice count.",
+      "ordered": false,
+      "reference_sql": "SELECT billing_country, count(*) AS invoice_count FROM invoice GROUP BY billing_country ORDER BY invoice_count DESC, billing_country LIMIT 1",
+      "generated_sql": "SELECT billing_country, count(*) AS invoice_count FROM invoice GROUP BY billing_country ORDER BY invoice_count DESC LIMIT 1",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "USA",
+          91
+        ]
+      ],
+      "actual_rows": [
+        [
+          "USA",
+          91
+        ]
+      ]
+    },
+    {
+      "id": "M08",
+      "difficulty": "medium",
+      "question": "Which 5 billing countries have the highest total invoice amount? Return the country and total, highest first.",
+      "ordered": true,
+      "reference_sql": "SELECT billing_country, sum(total) AS total_amount FROM invoice GROUP BY billing_country ORDER BY total_amount DESC, billing_country LIMIT 5",
+      "generated_sql": "SELECT billing_country, sum(total) AS total_amount FROM invoice GROUP BY billing_country ORDER BY total_amount DESC LIMIT 5",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "USA",
+          523.06
+        ],
+        [
+          "Canada",
+          303.96
+        ],
+        [
+          "France",
+          195.1
+        ],
+        [
+          "Brazil",
+          190.1
+        ],
+        [
+          "Germany",
+          156.48
+        ]
+      ],
+      "actual_rows": [
+        [
+          "USA",
+          523.06
+        ],
+        [
+          "Canada",
+          303.96
+        ],
+        [
+          "France",
+          195.1
+        ],
+        [
+          "Brazil",
+          190.1
+        ],
+        [
+          "Germany",
+          156.48
+        ]
+      ]
+    },
+    {
+      "id": "M09",
+      "difficulty": "medium",
+      "question": "Which 3 albums have the most tracks? Return the album title and the track count, highest first.",
+      "ordered": true,
+      "reference_sql": "SELECT al.title, count(*) AS track_count FROM album al JOIN track t ON t.album_id = al.album_id GROUP BY al.album_id, al.title ORDER BY track_count DESC, al.title LIMIT 3",
+      "generated_sql": "SELECT al.title, count(t.track_id) AS track_count FROM album al JOIN track t ON t.album_id = al.album_id GROUP BY al.album_id, al.title ORDER BY track_count DESC, al.title LIMIT 3",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Greatest Hits",
+          57
+        ],
+        [
+          "Minha Historia",
+          34
+        ],
+        [
+          "Unplugged",
+          30
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Greatest Hits",
+          57
+        ],
+        [
+          "Minha Historia",
+          34
+        ],
+        [
+          "Unplugged",
+          30
+        ]
+      ]
+    },
+    {
+      "id": "M10",
+      "difficulty": "medium",
+      "question": "Which genres have more than 100 tracks? Return the genre name and track count.",
+      "ordered": false,
+      "reference_sql": "SELECT g.name, count(*) AS track_count FROM genre g JOIN track t ON t.genre_id = g.genre_id GROUP BY g.name HAVING count(*) > 100",
+      "generated_sql": "SELECT g.name, count(t.track_id) AS track_count FROM genre g JOIN track t ON t.genre_id = g.genre_id GROUP BY g.genre_id, g.name HAVING count(t.track_id) > 100 ORDER BY track_count DESC, g.name",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Latin",
+          579
+        ],
+        [
+          "Rock",
+          1297
+        ],
+        [
+          "Alternative & Punk",
+          332
+        ],
+        [
+          "Metal",
+          374
+        ],
+        [
+          "Jazz",
+          130
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Rock",
+          1297
+        ],
+        [
+          "Latin",
+          579
+        ],
+        [
+          "Metal",
+          374
+        ],
+        [
+          "Alternative & Punk",
+          332
+        ],
+        [
+          "Jazz",
+          130
+        ]
+      ]
+    },
+    {
+      "id": "M11",
+      "difficulty": "medium",
+      "question": "What is the average track length in seconds for Rock tracks? Round to 2 decimal places.",
+      "ordered": false,
+      "reference_sql": "SELECT round(avg(t.milliseconds) / 1000.0, 2) AS average_seconds FROM track t JOIN genre g ON g.genre_id = t.genre_id WHERE g.name = 'Rock'",
+      "generated_sql": "SELECT ROUND(AVG(t.milliseconds) / 1000.0, 2) AS avg_length_seconds FROM track t JOIN genre g ON t.genre_id = g.genre_id WHERE g.name = 'Rock'",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          283.91
+        ]
+      ],
+      "actual_rows": [
+        [
+          283.91
+        ]
+      ]
+    },
+    {
+      "id": "M12",
+      "difficulty": "medium",
+      "question": "How many invoices were issued in each year? Return the year and invoice count, ordered by year.",
+      "ordered": true,
+      "reference_sql": "SELECT extract(year FROM invoice_date)::int AS year, count(*) AS invoice_count FROM invoice GROUP BY year ORDER BY year",
+      "generated_sql": "SELECT extract(year from invoice_date)::integer AS year, count(*) AS invoice_count FROM invoice GROUP BY year ORDER BY year",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          2021,
+          83
+        ],
+        [
+          2022,
+          83
+        ],
+        [
+          2023,
+          83
+        ],
+        [
+          2024,
+          83
+        ],
+        [
+          2025,
+          80
+        ]
+      ],
+      "actual_rows": [
+        [
+          2021,
+          83
+        ],
+        [
+          2022,
+          83
+        ],
+        [
+          2023,
+          83
+        ],
+        [
+          2024,
+          83
+        ],
+        [
+          2025,
+          80
+        ]
+      ]
+    },
+    {
+      "id": "M13",
+      "difficulty": "medium",
+      "question": "What was the total invoice amount for each year? Return the year and total amount, ordered by year.",
+      "ordered": true,
+      "reference_sql": "SELECT extract(year FROM invoice_date)::int AS year, sum(total) AS total_amount FROM invoice GROUP BY year ORDER BY year",
+      "generated_sql": "SELECT extract(year from invoice_date)::integer AS year, sum(total) AS total_amount FROM invoice GROUP BY year ORDER BY year",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          2021,
+          449.46
+        ],
+        [
+          2022,
+          481.45
+        ],
+        [
+          2023,
+          469.58
+        ],
+        [
+          2024,
+          477.53
+        ],
+        [
+          2025,
+          450.58
+        ]
+      ],
+      "actual_rows": [
+        [
+          2021,
+          449.46
+        ],
+        [
+          2022,
+          481.45
+        ],
+        [
+          2023,
+          469.58
+        ],
+        [
+          2024,
+          477.53
+        ],
+        [
+          2025,
+          450.58
+        ]
+      ]
+    },
+    {
+      "id": "M14",
+      "difficulty": "medium",
+      "question": "Which customers are from Brazil? Return their first name, last name, and city.",
+      "ordered": false,
+      "reference_sql": "SELECT first_name, last_name, city FROM customer WHERE country = 'Brazil'",
+      "generated_sql": "SELECT first_name, last_name, city FROM customer WHERE country = 'Brazil'",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Luís",
+          "Gonçalves",
+          "São José dos Campos"
+        ],
+        [
+          "Eduardo",
+          "Martins",
+          "São Paulo"
+        ],
+        [
+          "Alexandre",
+          "Rocha",
+          "São Paulo"
+        ],
+        [
+          "Roberto",
+          "Almeida",
+          "Rio de Janeiro"
+        ],
+        [
+          "Fernanda",
+          "Ramos",
+          "Brasília"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Luís",
+          "Gonçalves",
+          "São José dos Campos"
+        ],
+        [
+          "Eduardo",
+          "Martins",
+          "São Paulo"
+        ],
+        [
+          "Alexandre",
+          "Rocha",
+          "São Paulo"
+        ],
+        [
+          "Roberto",
+          "Almeida",
+          "Rio de Janeiro"
+        ],
+        [
+          "Fernanda",
+          "Ramos",
+          "Brasília"
+        ]
+      ]
+    },
+    {
+      "id": "M15",
+      "difficulty": "medium",
+      "question": "Which employees report directly to Nancy Edwards? Return their first and last names.",
+      "ordered": false,
+      "reference_sql": "SELECT e.first_name, e.last_name FROM employee e JOIN employee m ON e.reports_to = m.employee_id WHERE m.first_name = 'Nancy' AND m.last_name = 'Edwards'",
+      "generated_sql": "SELECT e1.first_name, e1.last_name \nFROM employee e1 \nJOIN employee e2 ON e1.reports_to = e2.employee_id \nWHERE e2.first_name = 'Nancy' AND e2.last_name = 'Edwards';",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Jane",
+          "Peacock"
+        ],
+        [
+          "Margaret",
+          "Park"
+        ],
+        [
+          "Steve",
+          "Johnson"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Jane",
+          "Peacock"
+        ],
+        [
+          "Margaret",
+          "Park"
+        ],
+        [
+          "Steve",
+          "Johnson"
+        ]
+      ]
+    },
+    {
+      "id": "M16",
+      "difficulty": "medium",
+      "question": "How many employees report directly to each manager? Return the manager's full name as one column and the number of direct reports.",
+      "ordered": false,
+      "reference_sql": "SELECT m.first_name || ' ' || m.last_name AS manager_name, count(*) AS report_count FROM employee e JOIN employee m ON e.reports_to = m.employee_id GROUP BY m.employee_id, m.first_name, m.last_name",
+      "generated_sql": "SELECT \n    m.first_name || ' ' || m.last_name AS manager_name, \n    COUNT(e.employee_id) AS direct_reports\nFROM employee e\nJOIN employee m ON e.reports_to = m.employee_id\nGROUP BY m.employee_id, m.first_name, m.last_name;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Michael Mitchell",
+          2
+        ],
+        [
+          "Nancy Edwards",
+          3
+        ],
+        [
+          "Andrew Adams",
+          2
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Michael Mitchell",
+          2
+        ],
+        [
+          "Nancy Edwards",
+          3
+        ],
+        [
+          "Andrew Adams",
+          2
+        ]
+      ]
+    },
+    {
+      "id": "M17",
+      "difficulty": "medium",
+      "question": "How much revenue (unit_price * quantity) did each genre generate? Return the genre name and total revenue, highest first, for the top 5 genres.",
+      "ordered": true,
+      "reference_sql": "SELECT g.name, sum(il.unit_price * il.quantity) AS revenue FROM genre g JOIN track t ON t.genre_id = g.genre_id JOIN invoice_line il ON il.track_id = t.track_id GROUP BY g.name ORDER BY revenue DESC, g.name LIMIT 5",
+      "generated_sql": "SELECT g.name, SUM(il.unit_price * il.quantity) AS total_revenue\nFROM genre g\nJOIN track t ON g.genre_id = t.genre_id\nJOIN invoice_line il ON t.track_id = il.track_id\nGROUP BY g.genre_id, g.name\nORDER BY total_revenue DESC\nLIMIT 5;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Rock",
+          826.65
+        ],
+        [
+          "Latin",
+          382.14
+        ],
+        [
+          "Metal",
+          261.36
+        ],
+        [
+          "Alternative & Punk",
+          241.56
+        ],
+        [
+          "TV Shows",
+          93.53
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Rock",
+          826.65
+        ],
+        [
+          "Latin",
+          382.14
+        ],
+        [
+          "Metal",
+          261.36
+        ],
+        [
+          "Alternative & Punk",
+          241.56
+        ],
+        [
+          "TV Shows",
+          93.53
+        ]
+      ]
+    },
+    {
+      "id": "M18",
+      "difficulty": "medium",
+      "question": "How many tracks have never been sold? Return the count.",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS track_count FROM track t WHERE NOT EXISTS (SELECT 1 FROM invoice_line il WHERE il.track_id = t.track_id)",
+      "generated_sql": "SELECT count(*) FROM track t WHERE NOT EXISTS (SELECT 1 FROM invoice_line il WHERE il.track_id = t.track_id)",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          1519
+        ]
+      ],
+      "actual_rows": [
+        [
+          1519
+        ]
+      ]
+    },
+    {
+      "id": "M19",
+      "difficulty": "medium",
+      "question": "Which albums have more than 25 tracks? Return the album title and the track count for each.",
+      "ordered": false,
+      "reference_sql": "SELECT al.title, count(*) AS track_count FROM album al JOIN track t ON t.album_id = al.album_id GROUP BY al.album_id, al.title HAVING count(*) > 25",
+      "generated_sql": "SELECT al.title, count(DISTINCT t.track_id) AS track_count FROM album al JOIN track t ON t.album_id = al.album_id GROUP BY al.album_id, al.title HAVING count(DISTINCT t.track_id) > 25 ORDER BY track_count DESC, al.title",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Unplugged",
+          30
+        ],
+        [
+          "Lost, Season 3",
+          26
+        ],
+        [
+          "Greatest Hits",
+          57
+        ],
+        [
+          "Minha Historia",
+          34
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Greatest Hits",
+          57
+        ],
+        [
+          "Minha Historia",
+          34
+        ],
+        [
+          "Unplugged",
+          30
+        ],
+        [
+          "Lost, Season 3",
+          26
+        ]
+      ]
+    },
+    {
+      "id": "M20",
+      "difficulty": "medium",
+      "question": "Which customers have spent the most? Return the first name, last name, and total invoice amount for the top 3 customers, highest total first.",
+      "ordered": true,
+      "reference_sql": "SELECT c.first_name, c.last_name, sum(i.total) AS total_spent FROM customer c JOIN invoice i ON i.customer_id = c.customer_id GROUP BY c.customer_id, c.first_name, c.last_name ORDER BY total_spent DESC, c.customer_id LIMIT 3",
+      "generated_sql": "SELECT c.first_name, c.last_name, SUM(i.total) AS total_amount\nFROM customer c\nJOIN invoice i ON c.customer_id = i.customer_id\nGROUP BY c.customer_id, c.first_name, c.last_name\nORDER BY total_amount DESC\nLIMIT 3;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Helena",
+          "Holý",
+          49.62
+        ],
+        [
+          "Richard",
+          "Cunningham",
+          47.62
+        ],
+        [
+          "Luis",
+          "Rojas",
+          46.62
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Helena",
+          "Holý",
+          49.62
+        ],
+        [
+          "Richard",
+          "Cunningham",
+          47.62
+        ],
+        [
+          "Luis",
+          "Rojas",
+          46.62
+        ]
+      ]
+    },
+    {
+      "id": "H01",
+      "difficulty": "hard",
+      "question": "For each support agent, what is the total invoice amount from their customers? Return the agent's full name as one column, the number of customers, and the total invoice amount, highest total first.",
+      "ordered": true,
+      "reference_sql": "SELECT e.first_name || ' ' || e.last_name AS agent_name, count(DISTINCT c.customer_id) AS customer_count, sum(i.total) AS total_amount FROM employee e JOIN customer c ON c.support_rep_id = e.employee_id JOIN invoice i ON i.customer_id = c.customer_id GROUP BY e.employee_id, e.first_name, e.last_name ORDER BY total_amount DESC",
+      "generated_sql": "SELECT \n    e.first_name || ' ' || e.last_name AS employee_name,\n    COUNT(DISTINCT c.customer_id) AS customer_count,\n    SUM(i.total) AS total_amount\nFROM employee e\nJOIN customer c ON e.employee_id = c.support_rep_id\nJOIN invoice i ON c.customer_id = i.customer_id\nGROUP BY e.employee_id, e.first_name, e.last_name\nORDER BY total_amount DESC;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Jane Peacock",
+          21,
+          833.04
+        ],
+        [
+          "Margaret Park",
+          20,
+          775.4
+        ],
+        [
+          "Steve Johnson",
+          18,
+          720.16
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Jane Peacock",
+          21,
+          833.04
+        ],
+        [
+          "Margaret Park",
+          20,
+          775.4
+        ],
+        [
+          "Steve Johnson",
+          18,
+          720.16
+        ]
+      ]
+    },
+    {
+      "id": "H02",
+      "difficulty": "hard",
+      "question": "For each genre, which track is the longest by duration? Return the genre name, track name, and milliseconds.",
+      "ordered": false,
+      "reference_sql": "SELECT g.name AS genre, t.name AS track, t.milliseconds FROM (SELECT genre_id, name, milliseconds, row_number() OVER (PARTITION BY genre_id ORDER BY milliseconds DESC, track_id) AS rn FROM track) t JOIN genre g ON g.genre_id = t.genre_id WHERE t.rn = 1",
+      "generated_sql": "SELECT DISTINCT ON (g.genre_id) g.name AS genre_name, t.name AS track_name, t.milliseconds\nFROM genre g\nJOIN track t ON t.genre_id = g.genre_id\nORDER BY g.genre_id, t.milliseconds DESC, t.name;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Rock",
+          "Dazed And Confused",
+          1612329
+        ],
+        [
+          "Jazz",
+          "My Funny Valentine (Live)",
+          907520
+        ],
+        [
+          "Metal",
+          "Rime of the Ancient Mariner",
+          816509
+        ],
+        [
+          "Alternative & Punk",
+          "Homecoming / The Death Of St. Jimmy / East 12th St. / Nobody Likes You / Rock And Roll Girlfriend / We're Coming Home Again",
+          558602
+        ],
+        [
+          "Rock And Roll",
+          "Slow Down",
+          163265
+        ],
+        [
+          "Blues",
+          "Talkin' 'Bout Women Obviously",
+          589531
+        ],
+        [
+          "Latin",
+          "Faroeste Caboclo",
+          543007
+        ],
+        [
+          "Reggae",
+          "Equal Rights Downpresser Man",
+          366733
+        ],
+        [
+          "Pop",
+          "Amy Amy Amy (Outro)",
+          663426
+        ],
+        [
+          "Soundtrack",
+          "Always Forever Now",
+          383764
+        ],
+        [
+          "Bossa Nova",
+          "Samba Da Bênção",
+          409965
+        ],
+        [
+          "Easy Listening",
+          "Mack The Knife",
+          292075
+        ],
+        [
+          "Heavy Metal",
+          "Dance Of Death",
+          516649
+        ],
+        [
+          "R&B/Soul",
+          "Rehab (Hot Chip Remix)",
+          418293
+        ],
+        [
+          "Electronica/Dance",
+          "Just Another Story",
+          529684
+        ],
+        [
+          "World",
+          "I Ka Barra (Your Work)",
+          300605
+        ],
+        [
+          "Hip Hop/Rap",
+          "Se Liga",
+          410409
+        ],
+        [
+          "Science Fiction",
+          "Hero",
+          2713755
+        ],
+        [
+          "TV Shows",
+          "Occupation / Precipice",
+          5286953
+        ],
+        [
+          "Sci Fi & Fantasy",
+          "Greetings from Earth, Pt. 1",
+          2960293
+        ],
+        [
+          "Drama",
+          "Through a Looking Glass",
+          5088838
+        ],
+        [
+          "Comedy",
+          "The Job",
+          2541875
+        ],
+        [
+          "Alternative",
+          "Reach Down",
+          672773
+        ],
+        [
+          "Classical",
+          "Adagio for Strings from the String Quartet, Op. 11",
+          596519
+        ],
+        [
+          "Opera",
+          "Die Zauberflöte, K.620: \"Der Hölle Rache Kocht in Meinem Herze\"",
+          174813
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Rock",
+          "Dazed And Confused",
+          1612329
+        ],
+        [
+          "Jazz",
+          "My Funny Valentine (Live)",
+          907520
+        ],
+        [
+          "Metal",
+          "Rime of the Ancient Mariner",
+          816509
+        ],
+        [
+          "Alternative & Punk",
+          "Homecoming / The Death Of St. Jimmy / East 12th St. / Nobody Likes You / Rock And Roll Girlfriend / We're Coming Home Again",
+          558602
+        ],
+        [
+          "Rock And Roll",
+          "Slow Down",
+          163265
+        ],
+        [
+          "Blues",
+          "Talkin' 'Bout Women Obviously",
+          589531
+        ],
+        [
+          "Latin",
+          "Faroeste Caboclo",
+          543007
+        ],
+        [
+          "Reggae",
+          "Equal Rights Downpresser Man",
+          366733
+        ],
+        [
+          "Pop",
+          "Amy Amy Amy (Outro)",
+          663426
+        ],
+        [
+          "Soundtrack",
+          "Always Forever Now",
+          383764
+        ],
+        [
+          "Bossa Nova",
+          "Samba Da Bênção",
+          409965
+        ],
+        [
+          "Easy Listening",
+          "Mack The Knife",
+          292075
+        ],
+        [
+          "Heavy Metal",
+          "Dance Of Death",
+          516649
+        ],
+        [
+          "R&B/Soul",
+          "Rehab (Hot Chip Remix)",
+          418293
+        ],
+        [
+          "Electronica/Dance",
+          "Just Another Story",
+          529684
+        ],
+        [
+          "World",
+          "I Ka Barra (Your Work)",
+          300605
+        ],
+        [
+          "Hip Hop/Rap",
+          "Se Liga",
+          410409
+        ],
+        [
+          "Science Fiction",
+          "Hero",
+          2713755
+        ],
+        [
+          "TV Shows",
+          "Occupation / Precipice",
+          5286953
+        ],
+        [
+          "Sci Fi & Fantasy",
+          "Greetings from Earth, Pt. 1",
+          2960293
+        ],
+        [
+          "Drama",
+          "Through a Looking Glass",
+          5088838
+        ],
+        [
+          "Comedy",
+          "The Job",
+          2541875
+        ],
+        [
+          "Alternative",
+          "Reach Down",
+          672773
+        ],
+        [
+          "Classical",
+          "Adagio for Strings from the String Quartet, Op. 11",
+          596519
+        ],
+        [
+          "Opera",
+          "Die Zauberflöte, K.620: \"Der Hölle Rache Kocht in Meinem Herze\"",
+          174813
+        ]
+      ]
+    },
+    {
+      "id": "H03",
+      "difficulty": "hard",
+      "question": "What percentage of all tracks have never been sold? Return the percentage rounded to 2 decimal places.",
+      "ordered": false,
+      "reference_sql": "SELECT round(100.0 * count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM invoice_line il WHERE il.track_id = t.track_id)) / count(*), 2) AS percentage FROM track t",
+      "generated_sql": "SELECT ROUND(\n    (COUNT(DISTINCT t.track_id) FILTER (WHERE NOT EXISTS (SELECT 1 FROM invoice_line il WHERE il.track_id = t.track_id))::numeric * 100.0) \n    / COUNT(DISTINCT t.track_id), \n    2\n) AS percentage\nFROM track t;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          43.36
+        ]
+      ],
+      "actual_rows": [
+        [
+          43.36
+        ]
+      ]
+    },
+    {
+      "id": "H04",
+      "difficulty": "hard",
+      "question": "How many albums contain tracks from more than one genre? Return the count.",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS album_count FROM (SELECT album_id FROM track GROUP BY album_id HAVING count(DISTINCT genre_id) > 1) x",
+      "generated_sql": "SELECT count(*) FROM (\n  SELECT al.album_id\n  FROM album al\n  JOIN track t ON t.album_id = al.album_id\n  GROUP BY al.album_id\n  HAVING count(DISTINCT t.genre_id) > 1\n) sub",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          11
+        ]
+      ],
+      "actual_rows": [
+        [
+          11
+        ]
+      ]
+    },
+    {
+      "id": "H05",
+      "difficulty": "hard",
+      "question": "Which month in 2022 had the lowest total invoice amount? Return the month as a date (the first day of the month) and the total.",
+      "ordered": false,
+      "reference_sql": "SELECT date_trunc('month', invoice_date)::date AS month, sum(total) AS total_amount FROM invoice WHERE invoice_date >= '2022-01-01' AND invoice_date < '2023-01-01' GROUP BY month ORDER BY total_amount ASC, month LIMIT 1",
+      "generated_sql": "SELECT date_trunc('month', invoice_date)::date AS month, sum(total) AS total_amount FROM invoice WHERE invoice_date >= '2022-01-01' AND invoice_date < '2023-01-01' GROUP BY month ORDER BY total_amount ASC LIMIT 1",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "2022-09-01",
+          36.63
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2022-09-01",
+          36.63
+        ]
+      ]
+    },
+    {
+      "id": "H06",
+      "difficulty": "hard",
+      "question": "What is the cumulative (running) total of invoice amounts for each month of 2023, ordered by month? Return the month as a date (the first day of the month), the monthly total, and the running total.",
+      "ordered": true,
+      "reference_sql": "SELECT month, monthly_total, sum(monthly_total) OVER (ORDER BY month) AS running_total FROM (SELECT date_trunc('month', invoice_date)::date AS month, sum(total) AS monthly_total FROM invoice WHERE invoice_date >= '2023-01-01' AND invoice_date < '2024-01-01' GROUP BY month) x ORDER BY month",
+      "generated_sql": "SELECT \n    date_trunc('month', invoice_date)::date AS month,\n    SUM(total) AS monthly_total,\n    SUM(SUM(total)) OVER (ORDER BY date_trunc('month', invoice_date)::date) AS running_total\nFROM invoice\nWHERE invoice_date >= '2023-01-01' AND invoice_date < '2024-01-01'\nGROUP BY date_trunc('month', invoice_date)::date\nORDER BY month;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "2023-01-01",
+          37.62,
+          37.62
+        ],
+        [
+          "2023-02-01",
+          37.62,
+          75.24
+        ],
+        [
+          "2023-03-01",
+          37.62,
+          112.86
+        ],
+        [
+          "2023-04-01",
+          51.62,
+          164.48
+        ],
+        [
+          "2023-05-01",
+          42.62,
+          207.1
+        ],
+        [
+          "2023-06-01",
+          50.62,
+          257.72
+        ],
+        [
+          "2023-07-01",
+          37.62,
+          295.34
+        ],
+        [
+          "2023-08-01",
+          37.62,
+          332.96
+        ],
+        [
+          "2023-09-01",
+          37.62,
+          370.58
+        ],
+        [
+          "2023-10-01",
+          37.62,
+          408.2
+        ],
+        [
+          "2023-11-01",
+          23.76,
+          431.96
+        ],
+        [
+          "2023-12-01",
+          37.62,
+          469.58
+        ]
+      ],
+      "actual_rows": [
+        [
+          "2023-01-01",
+          37.62,
+          37.62
+        ],
+        [
+          "2023-02-01",
+          37.62,
+          75.24
+        ],
+        [
+          "2023-03-01",
+          37.62,
+          112.86
+        ],
+        [
+          "2023-04-01",
+          51.62,
+          164.48
+        ],
+        [
+          "2023-05-01",
+          42.62,
+          207.1
+        ],
+        [
+          "2023-06-01",
+          50.62,
+          257.72
+        ],
+        [
+          "2023-07-01",
+          37.62,
+          295.34
+        ],
+        [
+          "2023-08-01",
+          37.62,
+          332.96
+        ],
+        [
+          "2023-09-01",
+          37.62,
+          370.58
+        ],
+        [
+          "2023-10-01",
+          37.62,
+          408.2
+        ],
+        [
+          "2023-11-01",
+          23.76,
+          431.96
+        ],
+        [
+          "2023-12-01",
+          37.62,
+          469.58
+        ]
+      ]
+    },
+    {
+      "id": "H07",
+      "difficulty": "hard",
+      "question": "For each billing country with at least 2 customers, what is the average total invoice amount per customer? Return the country, number of customers, and average spend rounded to 2 decimals, highest average first.",
+      "ordered": true,
+      "reference_sql": "SELECT c.country, count(DISTINCT c.customer_id) AS customer_count, round(sum(i.total) / count(DISTINCT c.customer_id), 2) AS average_spend FROM customer c JOIN invoice i ON i.customer_id = c.customer_id GROUP BY c.country HAVING count(DISTINCT c.customer_id) >= 2 ORDER BY average_spend DESC, c.country",
+      "generated_sql": "SELECT \n    billing_country, \n    COUNT(DISTINCT customer_id) AS customer_count, \n    ROUND(SUM(total) / COUNT(DISTINCT customer_id), 2) AS avg_spend\nFROM invoice\nGROUP BY billing_country\nHAVING COUNT(DISTINCT customer_id) >= 2\nORDER BY avg_spend DESC;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Czech Republic",
+          2,
+          45.12
+        ],
+        [
+          "USA",
+          13,
+          40.24
+        ],
+        [
+          "Germany",
+          4,
+          39.12
+        ],
+        [
+          "France",
+          5,
+          39.02
+        ],
+        [
+          "Portugal",
+          2,
+          38.62
+        ],
+        [
+          "Brazil",
+          5,
+          38.02
+        ],
+        [
+          "Canada",
+          8,
+          38.0
+        ],
+        [
+          "India",
+          2,
+          37.63
+        ],
+        [
+          "United Kingdom",
+          3,
+          37.62
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Czech Republic",
+          2,
+          45.12
+        ],
+        [
+          "USA",
+          13,
+          40.24
+        ],
+        [
+          "Germany",
+          4,
+          39.12
+        ],
+        [
+          "France",
+          5,
+          39.02
+        ],
+        [
+          "Portugal",
+          2,
+          38.62
+        ],
+        [
+          "Brazil",
+          5,
+          38.02
+        ],
+        [
+          "Canada",
+          8,
+          38.0
+        ],
+        [
+          "India",
+          2,
+          37.63
+        ],
+        [
+          "United Kingdom",
+          3,
+          37.62
+        ]
+      ]
+    },
+    {
+      "id": "H08",
+      "difficulty": "hard",
+      "question": "Which 3 genres had the most tracks sold (by quantity) in 2023? Return the genre name and total units sold, highest first.",
+      "ordered": true,
+      "reference_sql": "SELECT g.name, sum(il.quantity) AS units_sold FROM invoice i JOIN invoice_line il ON il.invoice_id = i.invoice_id JOIN track t ON t.track_id = il.track_id JOIN genre g ON g.genre_id = t.genre_id WHERE i.invoice_date >= '2023-01-01' AND i.invoice_date < '2024-01-01' GROUP BY g.name ORDER BY units_sold DESC, g.name LIMIT 3",
+      "generated_sql": "SELECT g.name, SUM(il.quantity) AS total_units_sold\nFROM genre g\nJOIN track t ON t.genre_id = g.genre_id\nJOIN invoice_line il ON il.track_id = t.track_id\nJOIN invoice i ON i.invoice_id = il.invoice_id\nWHERE i.invoice_date >= '2023-01-01' AND i.invoice_date < '2024-01-01'\nGROUP BY g.genre_id, g.name\nORDER BY total_units_sold DESC, g.name\nLIMIT 3",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Rock",
+          158
+        ],
+        [
+          "Latin",
+          81
+        ],
+        [
+          "Alternative & Punk",
+          46
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Rock",
+          158
+        ],
+        [
+          "Latin",
+          81
+        ],
+        [
+          "Alternative & Punk",
+          46
+        ]
+      ]
+    },
+    {
+      "id": "H09",
+      "difficulty": "hard",
+      "question": "How many customers spent more than the average total spending across all customers? Return the count.",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS customer_count FROM (SELECT customer_id, sum(total) AS total_spent FROM invoice GROUP BY customer_id HAVING sum(total) > (SELECT avg(total_spent) FROM (SELECT sum(total) AS total_spent FROM invoice GROUP BY customer_id) avg_spend)) spenders",
+      "generated_sql": "SELECT count(*) FROM (SELECT customer_id FROM invoice GROUP BY customer_id HAVING sum(total) > (SELECT avg(customer_total) FROM (SELECT sum(total) AS customer_total FROM invoice GROUP BY customer_id) AS sub)) AS above_avg;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          22
+        ]
+      ],
+      "actual_rows": [
+        [
+          22
+        ]
+      ]
+    },
+    {
+      "id": "H10",
+      "difficulty": "hard",
+      "question": "For each genre, how many of its tracks have never been sold? Return the genre name, never-sold count, and total track count, highest never-sold count first, for the top 5 genres by never-sold count.",
+      "ordered": true,
+      "reference_sql": "SELECT g.name, count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM invoice_line il WHERE il.track_id = t.track_id)) AS never_sold, count(*) AS track_count FROM genre g JOIN track t ON t.genre_id = g.genre_id GROUP BY g.name ORDER BY never_sold DESC, g.name LIMIT 5",
+      "generated_sql": "SELECT g.name, count(DISTINCT t.track_id) FILTER (WHERE il.track_id IS NULL) AS never_sold, count(DISTINCT t.track_id) AS track_count FROM genre g JOIN track t ON t.genre_id = g.genre_id LEFT JOIN invoice_line il ON il.track_id = t.track_id GROUP BY g.genre_id, g.name ORDER BY never_sold DESC, g.name LIMIT 5",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Rock",
+          552,
+          1297
+        ],
+        [
+          "Latin",
+          239,
+          579
+        ],
+        [
+          "Metal",
+          143,
+          374
+        ],
+        [
+          "Alternative & Punk",
+          129,
+          332
+        ],
+        [
+          "Jazz",
+          62,
+          130
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Rock",
+          552,
+          1297
+        ],
+        [
+          "Latin",
+          239,
+          579
+        ],
+        [
+          "Metal",
+          143,
+          374
+        ],
+        [
+          "Alternative & Punk",
+          129,
+          332
+        ],
+        [
+          "Jazz",
+          62,
+          130
+        ]
+      ]
+    }
+  ]
+}

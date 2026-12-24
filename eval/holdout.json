@@ -1,0 +1,72 @@
+[
+  {
+    "id": "X01",
+    "difficulty": "easy",
+    "question": "How many invoices were issued in 2021?",
+    "sql": "SELECT count(*) AS invoice_count FROM invoice WHERE invoice_date >= '2021-01-01' AND invoice_date < '2022-01-01'",
+    "ordered": false
+  },
+  {
+    "id": "X02",
+    "difficulty": "easy",
+    "question": "How many invoices have a total less than 5?",
+    "sql": "SELECT count(*) AS invoice_count FROM invoice WHERE total < 5",
+    "ordered": false
+  },
+  {
+    "id": "X03",
+    "difficulty": "easy",
+    "question": "What is the average invoice amount? Round to 2 decimal places.",
+    "sql": "SELECT round(avg(total), 2) AS average_invoice FROM invoice",
+    "ordered": false
+  },
+  {
+    "id": "X04",
+    "difficulty": "easy",
+    "question": "List the first and last names of all employees ordered by last name.",
+    "sql": "SELECT first_name, last_name FROM employee ORDER BY last_name, employee_id",
+    "ordered": true
+  },
+  {
+    "id": "X05",
+    "difficulty": "medium",
+    "question": "Which albums have more than 30 tracks? Return the album title and the track count for each.",
+    "sql": "SELECT al.title, count(*) AS track_count FROM album al JOIN track t ON t.album_id = al.album_id GROUP BY al.album_id, al.title HAVING count(*) > 30",
+    "ordered": false
+  },
+  {
+    "id": "X06",
+    "difficulty": "medium",
+    "question": "Which 3 artists have the most tracks? Return the artist name and track count, highest first.",
+    "sql": "SELECT ar.name, count(*) AS track_count FROM artist ar JOIN album al ON al.artist_id = ar.artist_id JOIN track t ON t.album_id = al.album_id GROUP BY ar.name ORDER BY track_count DESC, ar.name LIMIT 3",
+    "ordered": true
+  },
+  {
+    "id": "X07",
+    "difficulty": "medium",
+    "question": "Which 2 billing countries have the most invoices? Return the country and invoice count, highest first.",
+    "sql": "SELECT billing_country, count(*) AS invoice_count FROM invoice GROUP BY billing_country ORDER BY invoice_count DESC, billing_country LIMIT 2",
+    "ordered": true
+  },
+  {
+    "id": "X08",
+    "difficulty": "medium",
+    "question": "Which 5 billing countries with at least 10 invoices have the highest average invoice amount? Return the country and average amount rounded to 2 decimals, highest first.",
+    "sql": "SELECT billing_country, round(avg(total), 2) AS average_invoice FROM invoice GROUP BY billing_country HAVING count(*) >= 10 ORDER BY average_invoice DESC, billing_country LIMIT 5",
+    "ordered": true
+  },
+  {
+    "id": "X09",
+    "difficulty": "hard",
+    "question": "What is the median invoice total? Round to 2 decimal places.",
+    "sql": "SELECT round(percentile_cont(0.5) WITHIN GROUP (ORDER BY total)::numeric, 2) AS median_invoice FROM invoice",
+    "ordered": false
+  },
+  {
+    "id": "X10",
+    "difficulty": "hard",
+    "question": "Which 3 artists generated the most revenue (unit_price * quantity)? Return the artist name and total revenue, highest first.",
+    "sql": "SELECT ar.name, sum(il.unit_price * il.quantity) AS revenue FROM artist ar JOIN album al ON al.artist_id = ar.artist_id JOIN track t ON t.album_id = al.album_id JOIN invoice_line il ON il.track_id = t.track_id GROUP BY ar.name ORDER BY revenue DESC, ar.name LIMIT 3",
+    "ordered": true
+  }
+]

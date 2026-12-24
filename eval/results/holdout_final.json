@@ -1,0 +1,395 @@
+{
+  "label": "holdout_final",
+  "date": "2026-12-24T22:55:09",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "question_set": "holdout",
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "score": 1.0,
+    "by_difficulty": {
+      "easy": {
+        "passed": 4,
+        "total": 4
+      },
+      "medium": {
+        "passed": 4,
+        "total": 4
+      },
+      "hard": {
+        "passed": 2,
+        "total": 2
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "X01",
+      "difficulty": "easy",
+      "question": "How many invoices were issued in 2021?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS invoice_count FROM invoice WHERE invoice_date >= '2021-01-01' AND invoice_date < '2022-01-01'",
+      "generated_sql": "SELECT count(*) FROM invoice WHERE invoice_date >= '2021-01-01' AND invoice_date < '2022-01-01'",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          83
+        ]
+      ],
+      "actual_rows": [
+        [
+          83
+        ]
+      ]
+    },
+    {
+      "id": "X02",
+      "difficulty": "easy",
+      "question": "How many invoices have a total less than 5?",
+      "ordered": false,
+      "reference_sql": "SELECT count(*) AS invoice_count FROM invoice WHERE total < 5",
+      "generated_sql": "SELECT count(*) FROM invoice WHERE total < 5",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          233
+        ]
+      ],
+      "actual_rows": [
+        [
+          233
+        ]
+      ]
+    },
+    {
+      "id": "X03",
+      "difficulty": "easy",
+      "question": "What is the average invoice amount? Round to 2 decimal places.",
+      "ordered": false,
+      "reference_sql": "SELECT round(avg(total), 2) AS average_invoice FROM invoice",
+      "generated_sql": "SELECT ROUND(AVG(total), 2) FROM invoice;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          5.65
+        ]
+      ],
+      "actual_rows": [
+        [
+          5.65
+        ]
+      ]
+    },
+    {
+      "id": "X04",
+      "difficulty": "easy",
+      "question": "List the first and last names of all employees ordered by last name.",
+      "ordered": true,
+      "reference_sql": "SELECT first_name, last_name FROM employee ORDER BY last_name, employee_id",
+      "generated_sql": "SELECT first_name, last_name FROM employee ORDER BY last_name;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Andrew",
+          "Adams"
+        ],
+        [
+          "Laura",
+          "Callahan"
+        ],
+        [
+          "Nancy",
+          "Edwards"
+        ],
+        [
+          "Steve",
+          "Johnson"
+        ],
+        [
+          "Robert",
+          "King"
+        ],
+        [
+          "Michael",
+          "Mitchell"
+        ],
+        [
+          "Margaret",
+          "Park"
+        ],
+        [
+          "Jane",
+          "Peacock"
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Andrew",
+          "Adams"
+        ],
+        [
+          "Laura",
+          "Callahan"
+        ],
+        [
+          "Nancy",
+          "Edwards"
+        ],
+        [
+          "Steve",
+          "Johnson"
+        ],
+        [
+          "Robert",
+          "King"
+        ],
+        [
+          "Michael",
+          "Mitchell"
+        ],
+        [
+          "Margaret",
+          "Park"
+        ],
+        [
+          "Jane",
+          "Peacock"
+        ]
+      ]
+    },
+    {
+      "id": "X05",
+      "difficulty": "medium",
+      "question": "Which albums have more than 30 tracks? Return the album title and the track count for each.",
+      "ordered": false,
+      "reference_sql": "SELECT al.title, count(*) AS track_count FROM album al JOIN track t ON t.album_id = al.album_id GROUP BY al.album_id, al.title HAVING count(*) > 30",
+      "generated_sql": "SELECT al.title, count(t.track_id) AS track_count FROM album al JOIN track t ON t.album_id = al.album_id GROUP BY al.album_id, al.title HAVING count(t.track_id) > 30 ORDER BY track_count DESC, al.title",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Greatest Hits",
+          57
+        ],
+        [
+          "Minha Historia",
+          34
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Greatest Hits",
+          57
+        ],
+        [
+          "Minha Historia",
+          34
+        ]
+      ]
+    },
+    {
+      "id": "X06",
+      "difficulty": "medium",
+      "question": "Which 3 artists have the most tracks? Return the artist name and track count, highest first.",
+      "ordered": true,
+      "reference_sql": "SELECT ar.name, count(*) AS track_count FROM artist ar JOIN album al ON al.artist_id = ar.artist_id JOIN track t ON t.album_id = al.album_id GROUP BY ar.name ORDER BY track_count DESC, ar.name LIMIT 3",
+      "generated_sql": "SELECT ar.name, count(t.track_id) AS track_count FROM artist ar JOIN album al ON al.artist_id = ar.artist_id JOIN track t ON t.album_id = al.album_id GROUP BY ar.artist_id, ar.name ORDER BY track_count DESC, ar.name LIMIT 3",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Iron Maiden",
+          213
+        ],
+        [
+          "U2",
+          135
+        ],
+        [
+          "Led Zeppelin",
+          114
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Iron Maiden",
+          213
+        ],
+        [
+          "U2",
+          135
+        ],
+        [
+          "Led Zeppelin",
+          114
+        ]
+      ]
+    },
+    {
+      "id": "X07",
+      "difficulty": "medium",
+      "question": "Which 2 billing countries have the most invoices? Return the country and invoice count, highest first.",
+      "ordered": true,
+      "reference_sql": "SELECT billing_country, count(*) AS invoice_count FROM invoice GROUP BY billing_country ORDER BY invoice_count DESC, billing_country LIMIT 2",
+      "generated_sql": "SELECT billing_country, COUNT(*) AS invoice_count\nFROM invoice\nGROUP BY billing_country\nORDER BY invoice_count DESC\nLIMIT 2;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "USA",
+          91
+        ],
+        [
+          "Canada",
+          56
+        ]
+      ],
+      "actual_rows": [
+        [
+          "USA",
+          91
+        ],
+        [
+          "Canada",
+          56
+        ]
+      ]
+    },
+    {
+      "id": "X08",
+      "difficulty": "medium",
+      "question": "Which 5 billing countries with at least 10 invoices have the highest average invoice amount? Return the country and average amount rounded to 2 decimals, highest first.",
+      "ordered": true,
+      "reference_sql": "SELECT billing_country, round(avg(total), 2) AS average_invoice FROM invoice GROUP BY billing_country HAVING count(*) >= 10 ORDER BY average_invoice DESC, billing_country LIMIT 5",
+      "generated_sql": "SELECT billing_country, ROUND(AVG(total), 2) AS avg_invoice_amount FROM invoice GROUP BY billing_country HAVING COUNT(invoice_id) >= 10 ORDER BY avg_invoice_amount DESC LIMIT 5",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Czech Republic",
+          6.45
+        ],
+        [
+          "India",
+          5.79
+        ],
+        [
+          "USA",
+          5.75
+        ],
+        [
+          "Germany",
+          5.59
+        ],
+        [
+          "France",
+          5.57
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Czech Republic",
+          6.45
+        ],
+        [
+          "India",
+          5.79
+        ],
+        [
+          "USA",
+          5.75
+        ],
+        [
+          "Germany",
+          5.59
+        ],
+        [
+          "France",
+          5.57
+        ]
+      ]
+    },
+    {
+      "id": "X09",
+      "difficulty": "hard",
+      "question": "What is the median invoice total? Round to 2 decimal places.",
+      "ordered": false,
+      "reference_sql": "SELECT round(percentile_cont(0.5) WITHIN GROUP (ORDER BY total)::numeric, 2) AS median_invoice FROM invoice",
+      "generated_sql": "SELECT ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY total)::numeric, 2) AS median_invoice_total FROM invoice;",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          3.96
+        ]
+      ],
+      "actual_rows": [
+        [
+          3.96
+        ]
+      ]
+    },
+    {
+      "id": "X10",
+      "difficulty": "hard",
+      "question": "Which 3 artists generated the most revenue (unit_price * quantity)? Return the artist name and total revenue, highest first.",
+      "ordered": true,
+      "reference_sql": "SELECT ar.name, sum(il.unit_price * il.quantity) AS revenue FROM artist ar JOIN album al ON al.artist_id = ar.artist_id JOIN track t ON t.album_id = al.album_id JOIN invoice_line il ON il.track_id = t.track_id GROUP BY ar.name ORDER BY revenue DESC, ar.name LIMIT 3",
+      "generated_sql": "SELECT ar.name, sum(il.unit_price * il.quantity) AS total_revenue\nFROM artist ar\nJOIN album al ON al.artist_id = ar.artist_id\nJOIN track t ON t.album_id = al.album_id\nJOIN invoice_line il ON il.track_id = t.track_id\nGROUP BY ar.artist_id, ar.name\nORDER BY total_revenue DESC, ar.name\nLIMIT 3",
+      "attempts": 1,
+      "passed": true,
+      "reason": "pass",
+      "error": null,
+      "expected_rows": [
+        [
+          "Iron Maiden",
+          138.6
+        ],
+        [
+          "U2",
+          105.93
+        ],
+        [
+          "Metallica",
+          90.09
+        ]
+      ],
+      "actual_rows": [
+        [
+          "Iron Maiden",
+          138.6
+        ],
+        [
+          "U2",
+          105.93
+        ],
+        [
+          "Metallica",
+          90.09
+        ]
+      ]
+    }
+  ]
+}

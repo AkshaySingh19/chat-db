@@ -82,10 +82,10 @@ Installed in `.agents/skills/` (project scope, auto-detected by OpenCode). `skil
 chat-db/                      # project root (see open decision 1)
   app/        __init__.py, main.py, db.py, llm.py, safety.py
   ui/         streamlit_app.py, api.py, charts.py
-  eval/       questions.json, run_eval.py
+  eval/       questions.json, holdout.json, run_eval.py, results/ (saved runs)
   db/         Chinook_PostgreSql.sql, create_reader.sql
   scripts/    phase2_check.py
-  tests/      conftest.py, test_db_reader.py, test_db.py, test_llm.py, test_phase2_check.py, test_safety.py, test_main.py, test_api.py, test_charts.py, test_streamlit_app.py
+  tests/      conftest.py, test_db_reader.py, test_db.py, test_llm.py, test_phase2_check.py, test_safety.py, test_main.py, test_api.py, test_charts.py, test_streamlit_app.py, test_eval_questions.py, test_run_eval.py
   .env        (never committed)
   .env.example
   .gitignore
@@ -178,13 +178,30 @@ chat-db/                      # project root (see open decision 1)
 - **Notes:** run the API with `.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000` and the UI with `.venv\Scripts\python.exe -m streamlit run ui/streamlit_app.py`, then open `http://localhost:8501`. Good live demo questions: "Count the number of customers in each country. Show the top 5 countries by customer count." (bar) and "Show total invoice amount per month in 2024" (line). "Which 5 countries have the most customers?" made the model return only the country column, so no chart appeared. `API_URL` is still hardcoded in `ui/api.py`; moving it to an env var is a Phase 6 task. Playwright was installed into `.venv` (not yet in `requirements.txt`) for browser checks.
 
 ## Phase 5: Accuracy (week 5)
-- [ ] Write 50 questions in `eval/questions.json`, each with its correct SQL: 20 easy, 20 medium, 10 hard
-- [ ] Set aside 10 extra questions (not in the 50) to test only at the end
-- [ ] `eval/run_eval.py`: run both the correct SQL and the generated SQL, compare returned rows; ignore row order unless the question asks for ranking
-- [ ] Record the baseline score before any prompt changes
-- [ ] Improve one thing at a time: column descriptions → example queries → sending only relevant tables; record the score after each change in a small table
-- [ ] Test the 10 unseen questions at the end to check the prompt was not tuned to the test set
-- **Checkpoint:** explain the three most common failures.
+- [x] Wrote 50 questions in `eval/questions.json`, each with its correct SQL and an `ordered` flag: 20 easy, 20 medium, 10 hard. Every reference query passes `app.safety.check` and runs as `reader` (checked by `tests/test_eval_questions.py`).
+- [x] Set aside 10 extra questions in `eval/holdout.json` (4 easy, 4 medium, 2 hard), not used while tuning.
+- [x] `eval/run_eval.py`: runs the reference SQL and the generated SQL (`write_sql` → `check` → `run_query`, up to 3 attempts like `POST /ask`) and compares returned rows. Column names are ignored, numbers are compared rounded to 2 decimals, dates are normalised, and row order is ignored unless the question has `"ordered": true` (rankings and time series).
+  - Full results are saved to `eval/results/<label>.json`. Options: `--label`, `--set holdout`, `--ids E01,M01`, `--delay`.
+  - Retries LLM calls with a 30-second wait on free-tier rate limits (`429` / quota errors).
+  - Run: `.venv\Scripts\python.exe eval\run_eval.py --label <name>` (about 5 minutes for 50 questions).
+- [x] Baseline score recorded before any prompt change: **48/50 (96.0%)**.
+- [x] Improved one thing at a time and recorded the score after each change:
+
+| Prompt version | What changed | Score | Failed |
+|----------------|--------------|-------|--------|
+| `baseline` | Original prompt (schema + question) | 48/50 (96.0%) | H03, H10 |
+| `column_notes` | Added a short description of each table and column, including the `track` → `invoice_line` one-to-many warning | 49/50 (98.0%) | H10 |
+| `examples` | Added 4 worked question → SQL examples (monthly totals, never-sold tracks with `NOT EXISTS` and `count(DISTINCT ...)`) | 48/50 (96.0%) | M06, H07 |
+| `relevant_tables` | Send only the tables mentioned in the question plus their direct foreign-key neighbours (with matching column notes and examples); full schema if nothing matches | 50/50 (100.0%) | none |
+
+- [x] **Final prompt on the 10 unseen questions:** **10/10 (100%)** (`eval/results/holdout_final.json`), so the prompt improvements generalised beyond the 50-question set.
+- [x] **Checkpoint:** the three most common failures seen across the runs:
+  1. **Double counting after a one-to-many join** (H03, H10 in baseline; H10 again with column notes): joining `track` to `invoice_line` repeats each sold track once per sale, so `COUNT(t.track_id)` counted 3,759 rows instead of 3,503 tracks (40.41% never sold instead of 43.36%; Rock 1,387 tracks instead of 1,297). Fixed with the column note about row multiplication and the `count(DISTINCT ...)` / `NOT EXISTS` examples.
+  2. **Wrong aggregation level** (H07 in the examples run): for "average total invoice amount per customer" the model averaged single invoices (`avg(total)` = 6.45) instead of total spend per customer (`sum(total) / count(customers)` = 45.12).
+  3. **Missing filter / extra rows** (M06 in the examples run): "each sales support agent" was answered with a `LEFT JOIN` from all employees, adding the General Manager with 0 customers instead of filtering `title = 'Sales Support Agent'`.
+  - Scores vary by ±1–2 questions between runs because the model is not fully deterministic; the final prompt passed all 50 training and all 10 held-out questions, all on the first attempt.
+- **Tests:** `.venv\Scripts\python.exe -m pytest tests/ -q` (129 tests pass; DB tests need the `pg` container running). New tests: `tests/test_eval_questions.py`, `tests/test_run_eval.py`; updated `tests/test_llm.py` for column notes, examples and relevant-table filtering.
+- **Notes:** `eval/results/` holds the five saved runs (`baseline`, `column_notes`, `examples`, `relevant_tables`, `holdout_final`). `.env` and `.env.example` now use `127.0.0.1` instead of `localhost` in `DATABASE_URL`: on this machine `localhost` added about 2 seconds to every database connection (25 ms with `127.0.0.1`), which also cut the test suite from ~40 s to ~7 s. `app/llm.py` now has `build_prompt()` and `pick_relevant_tables()` with keyword lists (`TABLE_KEYWORDS`) for choosing tables; extend the keyword lists when adding new question topics.
 
 ## Phase 6: Deploy and present (week 6)
 - [ ] Write `requirements.txt` and a `Dockerfile`
@@ -208,6 +225,7 @@ chat-db/                      # project root (see open decision 1)
 | No chart appears | Charts need exactly 2 columns and more than 1 row, with a fully numeric or date column (and no duplicate column names) |
 | UI says "Could not reach the question service" | Start the FastAPI server on port 8000, then ask again |
 | API key error | Is `.env` in the folder where commands are run? |
+| eval runs hit "rate limited" | Free-tier quota; the script waits 30 s and retries, or rerun with `--delay 2` / a smaller `--ids` list |
 | Works locally, fails online | Check environment variables and the hosted database URL |
 
 ## Interview preparation
@@ -218,4 +236,4 @@ chat-db/                      # project root (see open decision 1)
 - Why FastAPI and PostgreSQL?
 
 ## Next step
-Phase 4 checkpoint passed. Start **Phase 5** (50-question eval set and baseline accuracy score) when ready and stop at its checkpoint.
+Phase 5 checkpoint passed (50/50 training, 10/10 held-out, 129 tests pass). Start **Phase 6** (Dockerfile, deployment, README, demo video) when ready and stop at its checkpoint.
