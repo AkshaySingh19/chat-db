@@ -81,11 +81,11 @@ Installed in `.agents/skills/` (project scope, auto-detected by OpenCode). `skil
 ```text
 chat-db/                      # project root (see open decision 1)
   app/        __init__.py, main.py, db.py, llm.py, safety.py
-  ui/         streamlit_app.py
+  ui/         streamlit_app.py, api.py, charts.py
   eval/       questions.json, run_eval.py
   db/         Chinook_PostgreSql.sql, create_reader.sql
   scripts/    phase2_check.py
-  tests/      conftest.py, test_db_reader.py, test_db.py, test_llm.py, test_phase2_check.py, test_safety.py, test_main.py
+  tests/      conftest.py, test_db_reader.py, test_db.py, test_llm.py, test_phase2_check.py, test_safety.py, test_main.py, test_api.py, test_charts.py, test_streamlit_app.py
   .env        (never committed)
   .env.example
   .gitignore
@@ -165,11 +165,17 @@ chat-db/                      # project root (see open decision 1)
 - **Notes:** on 2026-12-24 live Gemini replied to "Delete all customers" with a harmless `SELECT 'Deletion is not allowed using SELECT' AS message;` (200, no data touched). The real `DELETE FROM customer` case is rejected by `check()` and covered by `tests/test_main.py::test_delete_all_customers_returns_400_and_changes_nothing`. Start the API with `.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000`.
 
 ## Phase 4: Interface and charts (week 4)
-- [ ] `ui/streamlit_app.py`: title, question input, `POST /ask` with 60s timeout, friendly error on failure
-- [ ] On success: show generated SQL (`st.code`), results table (`st.dataframe`), and a bar chart when there are exactly 2 columns, more than 1 row, and the second column is fully numeric
-- [ ] Add a line chart for date columns (e.g. second column parses as datetime)
-- [ ] Run API and Streamlit together; test happy path, empty results, errors, charts
-- **Checkpoint:** a friend can use it without instructions.
+- [x] `ui/streamlit_app.py`: title, short caption and example placeholder, "Your question" input + full-width primary "Ask" button (in a form, so Enter also submits).
+  - `ui/api.py`: `ask_question(question)` posts to `http://localhost:8000/ask` with a 60-second timeout and returns the JSON answer. Failures raise `ApiError` with a friendly message: service unreachable, timed out, non-OK response ("Could not answer that. Try rephrasing."), or unreadable/incomplete JSON.
+  - Blank questions show "Please type a question first." and never call the API; questions are stripped before sending.
+- [x] On success: show generated SQL (`st.code`), results table (`st.dataframe` with alt text), and a chart (`st.echarts_chart` with alt text) built by `ui/charts.py`.
+  - Bar chart: exactly 2 uniquely named columns, more than 1 row, second column fully numeric (numeric strings from JSON are converted; booleans excluded), first column not dates. Numeric labels become strings on the x-axis.
+  - Line chart for date columns: dates in the first column + numeric second column → time x-axis; numeric first column + dates in the second column → dates on the time x-axis; text first column + dates in the second column → dates plotted over categories. ISO dates and `YYYY-MM` strings are parsed.
+  - Otherwise only the SQL and table are shown. Empty results show "The query returned no rows." with no table or chart.
+- [x] Run API and Streamlit together; tested happy path (bar chart), monthly totals (line chart), empty results, blank input, API stopped (friendly error), and recovery after restarting the API. Live checks used Streamlit's agent API on the running app plus AppTest UI tests and screenshots.
+- [x] **Checkpoint:** the first screen explains itself (title, caption, example placeholder, one input, one Ask button) and results/errors need no explanation; a friend can use it without instructions.
+- **Tests:** `.venv\Scripts\python.exe -m pytest tests/ -q` (97 tests pass; DB tests need the `pg` container running). New tests: `tests/test_api.py`, `tests/test_charts.py`, `tests/test_streamlit_app.py` (`AppTest`).
+- **Notes:** run the API with `.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000` and the UI with `.venv\Scripts\python.exe -m streamlit run ui/streamlit_app.py`, then open `http://localhost:8501`. Good live demo questions: "Count the number of customers in each country. Show the top 5 countries by customer count." (bar) and "Show total invoice amount per month in 2024" (line). "Which 5 countries have the most customers?" made the model return only the country column, so no chart appeared. `API_URL` is still hardcoded in `ui/api.py`; moving it to an env var is a Phase 6 task. Playwright was installed into `.venv` (not yet in `requirements.txt`) for browser checks.
 
 ## Phase 5: Accuracy (week 5)
 - [ ] Write 50 questions in `eval/questions.json`, each with its correct SQL: 20 easy, 20 medium, 10 hard
@@ -199,6 +205,8 @@ chat-db/                      # project root (see open decision 1)
 | `KeyError: 'MODEL'` or API key error | Check `.env` has a real `GEMINI_API_KEY` and `MODEL=google_genai:gemini-3.5-flash-lite`; `.env` is loaded from the project root |
 | `Cannot connect to database` / Docker daemon pipe missing | Start Docker Desktop, then `docker start pg` |
 | Model invents columns | Print the schema and confirm it reaches the prompt |
+| No chart appears | Charts need exactly 2 columns and more than 1 row, with a fully numeric or date column (and no duplicate column names) |
+| UI says "Could not reach the question service" | Start the FastAPI server on port 8000, then ask again |
 | API key error | Is `.env` in the folder where commands are run? |
 | Works locally, fails online | Check environment variables and the hosted database URL |
 
@@ -210,4 +218,4 @@ chat-db/                      # project root (see open decision 1)
 - Why FastAPI and PostgreSQL?
 
 ## Next step
-Phase 3 checkpoint passed. Start **Phase 4** (Streamlit interface and charts) when ready and stop at its checkpoint.
+Phase 4 checkpoint passed. Start **Phase 5** (50-question eval set and baseline accuracy score) when ready and stop at its checkpoint.
