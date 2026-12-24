@@ -21,7 +21,7 @@ A user asks a question in plain English and gets the SQL, a results table and a 
 | # | Decision | Default / recommendation |
 |---|----------|--------------------------|
 | 1 | Project folder | Create `D:\genai\chat-db` as the project root (matches the guide) and copy `PLAN.md` into it. Alternative: build directly in `D:\genai`. Guide PDF stays where it is. |
-| 2 | LLM provider and model | OpenAI via LangChain `init_chat_model`, with `MODEL=openai:<model-name>` in `.env`. You need to provide the API key and set a spending limit. |
+| 2 | LLM provider and model | **Decided:** Gemini API free tier via LangChain `init_chat_model`, with `MODEL=google_genai:gemini-3.5-flash-lite` and `GEMINI_API_KEY` in `.env` (requires `langchain-google-genai`). |
 | 3 | Phase 0 basics | Skip only if you can already write a three-table join without help. |
 | 4 | Deployment host | Render for PostgreSQL + API (guide's example). Streamlit host to be chosen in Phase 6. |
 
@@ -39,7 +39,7 @@ mkdir chat-db && cd chat-db
 git init
 py -3.11 -m venv .venv     # Windows; elsewhere: python3.11 -m venv .venv
 .venv\Scripts\Activate.ps1  # Windows PowerShell; elsewhere: source .venv/bin/activate
-pip install fastapi uvicorn langchain langchain-openai "psycopg[binary]" sqlglot python-dotenv streamlit pandas requests pytest httpx
+pip install fastapi uvicorn langchain langchain-google-genai "psycopg[binary]" sqlglot python-dotenv streamlit pandas requests pytest httpx
 # Start Docker Desktop first, then:
 docker run --name pg -e POSTGRES_PASSWORD=admin -p 127.0.0.1:5432:5432 -d postgres:17
 ```
@@ -148,8 +148,9 @@ chat-db/                      # project root (see open decision 1)
   - `write_sql(question, schema, error=None)`: ask for one PostgreSQL `SELECT` returning only SQL; append the previous error when retrying; strip code fences.
   - Check LangChain version: `.text` on the response may need a fallback to `.content`.
 - [x] Small test script to try 10 simple questions end to end (via `write_sql` + `run_query`): `scripts/phase2_check.py`
-- [ ] **Checkpoint:** 10 simple questions such as "How many customers are there?" produce correct answers from the test script. Needs a real API key and model name in `.env`.
+- [x] **Checkpoint:** 10 simple questions such as "How many customers are there?" produce correct answers from the test script. Passed 10/10 with Gemini `gemini-3.5-flash-lite` (free tier) on 2026-12-24.
 - **Tests:** `.venv\Scripts\python.exe -m pytest tests/ -q` (22 tests pass; DB tests need the `pg` container running).
+- **Notes:** provider is Gemini via `langchain-google-genai` 4.6.1 (`MODEL=google_genai:gemini-3.5-flash-lite`, key in `GEMINI_API_KEY`). Checkpoint script: `.venv\Scripts\python.exe scripts\phase2_check.py`.
 
 ## Phase 3: Safety, errors and API (week 3)
 - [ ] `app/safety.py`: parse with `sqlglot.parse(sql, read="postgres")`; reject unless there is exactly one statement and it is a query (`exp.Query`).
@@ -192,7 +193,8 @@ chat-db/                      # project root (see open decision 1)
 | Cannot connect to database | Is the Docker container running? Is port 5432 already in use? |
 | Permission denied | Were the grants run inside the `chinook` database? |
 | pytest crashes with `NodeId ... has no attribute _str_cache` | `.venv` is running Python 3.10.0, which breaks pytest 9. Rebuild it with `py -3.11 -m venv .venv --clear` and reinstall dependencies |
-| `KeyError: 'MODEL'` or API key error | Check `.env` has a real `OPENAI_API_KEY` and `MODEL=provider:model-name`; `.env` is loaded from the project root |
+| `KeyError: 'MODEL'` or API key error | Check `.env` has a real `GEMINI_API_KEY` and `MODEL=google_genai:gemini-3.5-flash-lite`; `.env` is loaded from the project root |
+| `Cannot connect to database` / Docker daemon pipe missing | Start Docker Desktop, then `docker start pg` |
 | Model invents columns | Print the schema and confirm it reaches the prompt |
 | API key error | Is `.env` in the folder where commands are run? |
 | Works locally, fails online | Check environment variables and the hosted database URL |
@@ -205,4 +207,4 @@ chat-db/                      # project root (see open decision 1)
 - Why FastAPI and PostgreSQL?
 
 ## Next step
-Put a real `OPENAI_API_KEY` and `MODEL` in `.env`, run `scripts/phase2_check.py` to pass the Phase 2 checkpoint, then start **Phase 3** (safety and API). Stop there until its checkpoint passes.
+Phase 2 checkpoint passed. Start **Phase 3** (safety and API) when ready and stop at its checkpoint.
