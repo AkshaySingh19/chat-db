@@ -7,6 +7,8 @@ from fastapi import HTTPException
 from psycopg import errors
 from sqlglot.errors import SqlglotError
 
+from app.llm import LLMUnavailable
+
 log = logging.getLogger("app")
 
 # Errors the person can fix by changing the SQL or question.
@@ -35,6 +37,11 @@ def message(e):
 def server_error(e):
     """Log an unexpected failure and return a generic HTTP error."""
     log.exception("request failed")
+    if isinstance(e, LLMUnavailable):
+        return HTTPException(
+            503,
+            "The AI service is unavailable. You can still edit and run SQL.",
+        )
     if isinstance(e, psycopg.OperationalError):
         return HTTPException(503, "The database is unavailable.")
     return HTTPException(500, "Something went wrong on the server.")

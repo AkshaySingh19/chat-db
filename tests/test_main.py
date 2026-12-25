@@ -3,11 +3,14 @@
 from datetime import date
 from decimal import Decimal
 
+import importlib.util
+
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
 from app import main
+from app.llm import CannotAnswer, LLMUnavailable
 
 client = TestClient(main.app)
 
@@ -73,10 +76,30 @@ def fake_run_query(monkeypatch):
     return install
 
 
-def test_health_returns_ok():
+def test_health_returns_ok(fake_run_query):
+    queries = fake_run_query(_result(["?column?"], [[1]], types=["number"]))
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"ok": True}
+    assert queries == ["SELECT 1"]
+
+
+def test_health_returns_503_when_db_down(fake_run_query):
+    fake_run_query(psycopg.OperationalError("connection refused"))
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.json() == {"detail": "The database is unavailable."}
+
+
+def test_docs_hidden_in_production(monkeypatch):
+    monkeypatch.setenv("ENV", "production")
+    spec = importlib.util.spec_from_file_location("app_main_prod_check", main.__file__)
+    prod_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(prod_mod)
+    prod_client = TestClient(prod_mod.app)
+    assert prod_client.get("/docs").status_code == 404
+    assert prod_client.get("/openapi.json").status_code == 404
+    assert prod_client.get("/redoc").status_code == 404
 
 
 def test_schema_returns_tables(monkeypatch):
@@ -233,14 +256,82 @@ def test_ask_returns_500_when_model_fails(fake_write_sql, fake_run_query):
     assert response.json() == {"detail": "Something went wrong on the server."}
 
 
+def test_ask_returns_503_when_llm_unavailable(fake_write_sql, fake_run_query):
+    fake_write_sql(LLMUnavailable("both models failed"))
+
+    response = client.post("/ask", json={"question": "How many customers?"})
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "The AI service is unavailable. You can still edit and run SQL."
+    }
+
+
+def test_ask_paused_when_ask_enabled_false(monkeypatch, fake_write_sql, fake_run_query):
+    monkeypatch.setenv("ASK_ENABLED", "false")
+    llm_calls = fake_write_sql("SELECT count(*) FROM customer")
+
+    response = client.post("/ask", json={"question": "How many customers?"})
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "Questions are paused. You can still run SQL."
+    }
+    assert llm_calls == []
+
+
+@pytest.mark.parametrize("question", ["12345 !!", "!!! ???", "42 + 42"])
+def test_ask_refuses_questions_with_no_letters(fake_write_sql, fake_run_query, question):
+    llm_calls = fake_write_sql("SELECT 1")
+
+    response = client.post("/ask", json={"question": question})
+
+    assert response.status_code == 400
+    assert response.json() == {
+        "detail": "I can only answer questions about the music store data, "
+        "such as sales, customers, tracks or artists."
+    }
+    assert llm_calls == []
+
+
+def test_ask_retries_when_sql_does_not_read_real_table(fake_write_sql, fake_run_query):
+    llm_calls = fake_write_sql(
+        "SELECT 'aldnjsahdaj', 0 WHERE false",
+        "SELECT count(*) FROM customer",
+    )
+    queries = fake_run_query(_result(["count"], [[59]], types=["number"]))
+
+    response = client.post("/ask", json={"question": "How many customers?"})
+
+    assert response.status_code == 200
+    assert len(llm_calls) == 2
+    assert llm_calls[1]["error"] == "The query must read from the schema tables."
+    assert queries == ["SELECT count(*) FROM customer"]
+
+
+def test_ask_gives_up_when_sql_never_reads_real_table(fake_write_sql, fake_run_query):
+    llm_calls = fake_write_sql("SELECT 1")
+    queries = fake_run_query(_result(["x"], [[1]]))
+
+    response = client.post("/ask", json={"question": "what is 1+1"})
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Could not answer. Try rephrasing."}
+    assert len(llm_calls) == 3
+    assert queries == []
+
+
 def test_ask_rejects_unanswerable_question_without_retrying(fake_write_sql, fake_run_query):
-    llm_calls = fake_write_sql("CANNOT_ANSWER")
+    llm_calls = fake_write_sql(CannotAnswer())
     queries = fake_run_query(_result(["x"], [[1]]))
 
     response = client.post("/ask", json={"question": "aldnjsahdaj"})
 
     assert response.status_code == 400
-    assert "question about the Chinook" in response.json()["detail"]
+    assert response.json() == {
+        "detail": "I can only answer questions about the music store data, "
+        "such as sales, customers, tracks or artists."
+    }
     assert len(llm_calls) == 1
     assert queries == []
 
@@ -273,8 +364,8 @@ def test_ask_serializes_decimal_and_date_rows(fake_write_sql, fake_run_query):
     assert response.json()["rows"] == [[523.06, "2020-01-01"]]
 
 
-@pytest.mark.parametrize("question", ["", "   "])
-def test_ask_rejects_blank_question(question):
+@pytest.mark.parametrize("question", ["", "   ", "hi", "a"])
+def test_ask_rejects_blank_or_too_short_question(question):
     assert client.post("/ask", json={"question": question}).status_code == 422
 
 
@@ -315,11 +406,11 @@ def test_rate_limit_is_counted_per_visitor_using_rightmost_xff(fake_write_sql, f
     spoofed = {"X-Forwarded-For": "198.51.100.99, 203.0.113.1"}
     second = {"X-Forwarded-For": "203.0.113.2"}
     for _ in range(5):
-        assert client.post("/ask", json={"question": "Q"}, headers=first).status_code == 200
+        assert client.post("/ask", json={"question": "How many?"}, headers=first).status_code == 200
 
-    assert client.post("/ask", json={"question": "Q"}, headers=trailing).status_code == 429
-    assert client.post("/ask", json={"question": "Q"}, headers=spoofed).status_code == 429
-    assert client.post("/ask", json={"question": "Q"}, headers=second).status_code == 200
+    assert client.post("/ask", json={"question": "How many?"}, headers=trailing).status_code == 429
+    assert client.post("/ask", json={"question": "How many?"}, headers=spoofed).status_code == 429
+    assert client.post("/ask", json={"question": "How many?"}, headers=second).status_code == 200
 
 
 def test_ask_answers_using_real_database(monkeypatch):

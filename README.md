@@ -3,7 +3,7 @@
 A SQL exploration workbench for the [Chinook](https://github.com/lerocha/chinook-database) music-store database (11 tables, 3,503 tracks, 59 customers). Ask a question in plain English or edit the PostgreSQL directly, run it read-only, and inspect the result as a sortable table and (when the shape fits) a chart.
 
 - **Live app:** <https://chat-db-web.onrender.com> (static React site; the free-tier API wakes in ~1 minute after 15 idle minutes)
-- **API docs:** <https://chat-db-api.onrender.com/docs>
+- **API health:** <https://chat-db-api.onrender.com/health> (`/docs` and `/openapi.json` are disabled when `ENV=production`)
 - **Demo video (2 minutes):** _to be recorded — script is in [Demo video](#demo-video-2-minutes)_
 
 ## Screenshots
@@ -37,11 +37,12 @@ The React workbench is hosted as a static site on Render and calls the FastAPI D
 | Layer | What it stops | Where |
 |---|---|---|
 | Parser check + allowlist | Anything except one read-only `SELECT` over the 11 Chinook tables (plus CTEs); blocks hidden write/DDL/lock nodes (`WITH ... DELETE`, `SELECT ... INTO`, `FOR UPDATE`), system catalogs, and other schemas | `app/safety.py` |
+| Off-topic & injection guardrails | Rejects questions with no letters, instructs the model to treat questions as data and return `CANNOT_ANSWER` for greetings/off-topic/write/missing-data requests, and requires `/ask` SQL to read at least one real Chinook table (`uses_data`) | `app/llm.py`, `app/safety.py`, `app/main.py` |
 | Function blocklist | Functions starting with `pg_`, `set_config`, `dblink`, `lo_`, `query_to`, `table_to`, `schema_to`, `database_to`, `cursor_to` | `app/safety.py` |
 | Read-only `reader` role & DB limits | Writes, temp-table creation, runaway queries, and connection exhaustion (`GRANT SELECT` only, `default_transaction_read_only = on`, `statement_timeout = '5s'`, `CONNECTION LIMIT 10`, `REVOKE TEMPORARY ... FROM PUBLIC`, and `temp_file_limit = '100MB'` where superuser is available) | `db/create_reader.sql`, `scripts/init_hosted_db.py` |
 | Server-side cursor + 500-row cap | Downloading huge result sets into API memory (`con.cursor(name="ask")`, `fetchmany(501)`, `truncated` flag) | `app/db.py` |
-| Input limits & timeouts | Oversized payloads (`question` ≤ 500 chars, `sql` ≤ 5,000 chars), hanging DB connections (`connect_timeout=5`), hanging LLM calls (`timeout=15, max_retries=0`) | `app/main.py`, `app/db.py`, `app/llm.py` |
-| Rate limiting | Abuse of LLM quota and database CPU via `slowapi` (per-IP + shared caps, keyed by right-most `X-Forwarded-For` behind Render's proxy) | `app/main.py` |
+| Input limits, timeouts & fallbacks | `question` 3–500 chars, `sql` ≤ 5,000 chars, `connect_timeout=5`, LLM `timeout=15, max_retries=0`, optional `FALLBACK_MODEL`, `ASK_ENABLED=false` kill switch, `ENV=production` hides `/docs` & `/openapi.json`, `ChartBoundary` fallback, and SQL editor kept open when AI is unavailable | `app/main.py`, `app/db.py`, `app/llm.py`, `app/errors.py`, `web/src/` |
+| Rate limiting & response headers | Abuse of LLM quota and database CPU via `slowapi` (per-IP + shared caps, keyed by right-most `X-Forwarded-For` behind Render's proxy); static site sends `X-Content-Type-Options: nosniff` and `Content-Security-Policy: frame-ancestors 'none'` | `app/main.py`, `render.yaml` |
 
 ## Accuracy results
 
@@ -115,6 +116,9 @@ Open <http://localhost:5173>. Vite proxies `/api/*` to `http://localhost:8000`.
 | `DATABASE_URL` | API | PostgreSQL URL using the read-only `reader` role | required |
 | `GEMINI_API_KEY` | API | Google Gemini API key (secret) | required |
 | `MODEL` | API | LangChain model id | required (`google_genai:gemini-3.5-flash-lite`) |
+| `FALLBACK_MODEL` | API | Optional backup LangChain model id | — |
+| `ENV` | API | Set to `production` to hide `/docs` and `/openapi.json` | `development` |
+| `ASK_ENABLED` | API | Set to `false` to pause `/ask` while keeping `/run` active | `true` |
 | `SITE_URL` | API | Allowed CORS origin (no trailing slash) | `http://localhost:5173` |
 | `VITE_API_URL` | `web/` build | API base URL baked into `web/dist` at build time | `/api` |
 | `POSTGRES_PASSWORD` | Compose `db` | Superuser password for local Compose Postgres | `admin` |

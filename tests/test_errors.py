@@ -5,6 +5,7 @@ from psycopg import errors
 from sqlglot.errors import ParseError
 
 from app.errors import FIXABLE, message, server_error
+from app.llm import LLMUnavailable
 
 
 def test_query_canceled_returns_friendly_timeout_message():
@@ -29,6 +30,12 @@ def test_operational_error_maps_to_503():
     http = server_error(psycopg.OperationalError("connection refused"))
     assert http.status_code == 503
     assert http.detail == "The database is unavailable."
+
+
+def test_llm_unavailable_maps_to_503():
+    http = server_error(LLMUnavailable("both failed"))
+    assert http.status_code == 503
+    assert http.detail == "The AI service is unavailable. You can still edit and run SQL."
 
 
 def test_unexpected_error_maps_to_500():

@@ -29,7 +29,7 @@ const decimalFmt = new Intl.NumberFormat(undefined, {
 });
 
 function formatCell(value: unknown, type: ColumnType, hasDecimals: boolean): string {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "No value";
   if (type === "number" && typeof value === "number" && Number.isFinite(value)) {
     return hasDecimals ? decimalFmt.format(value) : intFmt.format(value);
   }

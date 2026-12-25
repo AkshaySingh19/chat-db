@@ -12,6 +12,7 @@ export type HistoryItem = {
 type SidebarProps = {
   tables: TableSchema[];
   schemaError: string | null;
+  onRetrySchema: () => void;
   history: HistoryItem[];
   onPickHistory: (item: HistoryItem) => void;
   onClearHistory: () => void;
@@ -21,6 +22,7 @@ type SidebarProps = {
 export function Sidebar({
   tables,
   schemaError,
+  onRetrySchema,
   history,
   onPickHistory,
   onClearHistory,
@@ -36,7 +38,16 @@ export function Sidebar({
         </h2>
 
         {schemaError ? (
-          <p className="text-xs text-[var(--danger)]">{schemaError}</p>
+          <div className="space-y-2">
+            <p className="text-xs text-[var(--danger)]">{schemaError}</p>
+            <button
+              type="button"
+              onClick={onRetrySchema}
+              className="rounded-[4px] border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
+            >
+              Retry
+            </button>
+          </div>
         ) : tables.length === 0 ? (
           <p className="text-xs text-[var(--ink-muted)]">Loading tables…</p>
         ) : (
@@ -116,7 +127,7 @@ export function Sidebar({
               onClick={onClearHistory}
               className="text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline"
             >
-              Clear
+              Clear history
             </button>
           ) : null}
         </div>

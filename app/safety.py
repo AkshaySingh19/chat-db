@@ -87,3 +87,9 @@ def check(sql):
         name = func.name if isinstance(func, exp.Anonymous) else func.sql_name()
         if name.lower().startswith(BLOCKED):
             raise ValueError(f"Function not allowed: {name.lower()}")
+
+
+def uses_data(sql):
+    """True if the query reads at least one real table."""
+    tree = sqlglot.parse_one(sql, read="postgres")
+    return any(t.name.lower() in TABLES for t in tree.find_all(exp.Table))

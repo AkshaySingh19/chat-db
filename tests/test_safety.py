@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.safety import check
+from app.safety import check, uses_data
 
 
 @pytest.mark.parametrize(
@@ -109,3 +109,24 @@ def test_check_error_for_multiple_statements_mentions_single_select():
 def test_check_error_for_delete_mentions_single_select():
     with pytest.raises(ValueError, match="single SELECT"):
         check("DELETE FROM customer")
+
+
+def test_check_allows_leading_assumed_comment():
+    check("-- Assumed: top customer by total spend\nSELECT customer_id FROM customer LIMIT 1")
+
+
+@pytest.mark.parametrize(
+    ("sql", "expected"),
+    [
+        ("SELECT count(*) FROM customer", True),
+        ("SELECT * FROM public.track LIMIT 5", True),
+        ("WITH top AS (SELECT customer_id FROM invoice) SELECT * FROM top", True),
+        ("-- Assumed: spend\nSELECT sum(total) FROM invoice", True),
+        ("SELECT 1", False),
+        ("SELECT 'aldnjsahdaj', 0 WHERE false", False),
+        ("SELECT count(*) FROM generate_series(1, 5) g", False),
+        ("WITH fake AS (SELECT 1 AS x) SELECT x FROM fake", False),
+    ],
+)
+def test_uses_data_checks_for_allowlisted_tables(sql, expected):
+    assert uses_data(sql) is expected

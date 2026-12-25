@@ -12,8 +12,8 @@ from slowapi.util import get_remote_address
 
 from app.db import get_schema, get_tables, run_query
 from app.errors import FIXABLE, message, server_error
-from app.llm import write_sql
-from app.safety import check
+from app.llm import CannotAnswer, write_sql
+from app.safety import check, uses_data
 
 
 def _client_key(request: Request) -> str:
@@ -31,7 +31,13 @@ def everyone() -> str:
 
 limiter = Limiter(key_func=_client_key)
 
-app = FastAPI(title="Chat with your Database")
+PROD = os.getenv("ENV") == "production"
+app = FastAPI(
+    title="Chat with your Database",
+    docs_url=None if PROD else "/docs",
+    redoc_url=None,
+    openapi_url=None if PROD else "/openapi.json",
+)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(
@@ -44,7 +50,7 @@ app.add_middleware(
 
 class Ask(BaseModel):
     question: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+        str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)
     ]
 
 
@@ -60,9 +66,13 @@ def execute(sql: str) -> dict:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    """Cheap readiness probe for hosting platforms."""
-    return {"status": "ok"}
+def health() -> dict[str, bool]:
+    """Readiness probe: confirms the database responds to SELECT 1."""
+    try:
+        run_query("SELECT 1")
+    except Exception as e:
+        raise server_error(e)
+    return {"ok": True}
 
 
 @app.get("/schema")
@@ -86,9 +96,9 @@ def run(request: Request, body: Run) -> dict:
         raise server_error(e)
 
 
-UNANSWERABLE_MESSAGE = (
-    "Ask a question about the Chinook music store "
-    "(for example, customers, artists, albums, tracks, genres, or sales)."
+REFUSAL = (
+    "I can only answer questions about the music store data, "
+    "such as sales, customers, tracks or artists."
 )
 
 
@@ -96,18 +106,24 @@ UNANSWERABLE_MESSAGE = (
 @limiter.limit("5/minute")
 @limiter.shared_limit("200/day", scope="ask-all", key_func=everyone)
 def ask(request: Request, body: Ask) -> dict:
+    if os.getenv("ASK_ENABLED", "true") == "false":
+        raise HTTPException(503, "Questions are paused. You can still run SQL.")
+    if not any(ch.isalpha() for ch in body.question):
+        raise HTTPException(400, REFUSAL)
     try:
         context, error = get_schema(), None
         for _ in range(3):
             sql = write_sql(body.question, context, error)
-            if sql.strip().upper().startswith("CANNOT_ANSWER"):
-                raise HTTPException(400, UNANSWERABLE_MESSAGE)
             try:
-                return execute(sql)
+                check(sql)
+                if not uses_data(sql):
+                    error = "The query must read from the schema tables."
+                    continue
+                return {"sql": sql, **run_query(sql)}
             except FIXABLE as e:
                 error = message(e)
-    except HTTPException:
-        raise
+    except CannotAnswer:
+        raise HTTPException(400, REFUSAL)
     except Exception as e:
         raise server_error(e)
     raise HTTPException(400, "Could not answer. Try rephrasing.")

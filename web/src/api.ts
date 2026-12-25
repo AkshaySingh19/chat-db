@@ -21,7 +21,7 @@ async function post(path: string, body: object, cancel: AbortSignal): Promise<Re
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, 70_000);
+  }, 120_000);
   const stop = () => controller.abort();
   cancel.addEventListener("abort", stop);
   if (cancel.aborted) stop();

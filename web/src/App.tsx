@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ask, getSchema, run, type Result, type TableSchema } from "./api";
 import { pickChart } from "./chart";
+import { ChartBoundary } from "./components/ChartBoundary";
 import { ResultChart } from "./components/ResultChart";
 import { ResultsTable } from "./components/ResultsTable";
 import { Sidebar, type HistoryItem } from "./components/Sidebar";
 import { SqlEditor } from "./components/SqlEditor";
+
+function extractAssumption(sqlText: string): string | null {
+  const firstLine = sqlText.trimStart().split(/\r?\n/, 1)[0] ?? "";
+  const match = /^--\s*Assumed:\s*(.+)$/i.exec(firstLine);
+  return match ? match[1].trim() : null;
+}
 
 const HISTORY_KEY = "chatdb.history.v1";
 const THEME_KEY = "chatdb.theme.v1";
@@ -81,7 +88,7 @@ export default function App() {
   const [dark, setDark] = useState<boolean>(() => loadInitialDark());
   const [question, setQuestion] = useState("");
   const [sql, setSql] = useState("");
-  const [sqlOpen, setSqlOpen] = useState(false);
+  const [sqlOpen, setSqlOpen] = useState(true);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -91,6 +98,25 @@ export default function App() {
   const [history, setHistory] = useState<HistoryItem[]>(() => loadHistory());
 
   const abortRef = useRef<AbortController | null>(null);
+  const schemaAbortRef = useRef<AbortController | null>(null);
+
+  const loadTables = useCallback(() => {
+    schemaAbortRef.current?.abort();
+    const controller = new AbortController();
+    schemaAbortRef.current = controller;
+    getSchema(controller.signal)
+      .then((list) => {
+        setTables(list);
+        setSchemaError(null);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setSchemaError(
+            err instanceof Error ? err.message : "Could not load database tables."
+          );
+        }
+      });
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -104,26 +130,18 @@ export default function App() {
   }, [dark]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    getSchema(controller.signal)
-      .then((list) => {
-        setTables(list);
-        setSchemaError(null);
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setSchemaError(
-            err instanceof Error ? err.message : "Could not load database tables."
-          );
-        }
-      });
+    loadTables();
     return () => {
-      controller.abort();
+      schemaAbortRef.current?.abort();
       abortRef.current?.abort();
     };
-  }, []);
+  }, [loadTables]);
 
   const chart = useMemo(() => (result ? pickChart(result) : null), [result]);
+  const assumption = useMemo(
+    () => (result ? extractAssumption(result.sql) : null),
+    [result]
+  );
 
   function pushHistory(entry: Omit<HistoryItem, "id" | "timestamp">) {
     setHistory((prev) => {
@@ -148,8 +166,8 @@ export default function App() {
 
   async function runAsk(rawQuestion: string) {
     const q = rawQuestion.trim();
-    if (!q) {
-      setError("Type a question first.");
+    if (q.length < 3) {
+      setError("Type at least 3 characters.");
       return;
     }
     abortRef.current?.abort();
@@ -157,6 +175,7 @@ export default function App() {
     abortRef.current = controller;
 
     setQuestion(q);
+    setResult(null);
     setLoading(true);
     setError(null);
     setDrawerOpen(false);
@@ -191,6 +210,7 @@ export default function App() {
 
     setSql(q);
     setSqlOpen(true);
+    setResult(null);
     setLoading(true);
     setError(null);
     setDrawerOpen(false);
@@ -250,6 +270,10 @@ export default function App() {
     <Sidebar
       tables={tables}
       schemaError={schemaError}
+      onRetrySchema={() => {
+        setSchemaError(null);
+        loadTables();
+      }}
       history={history}
       onPickHistory={handlePickHistory}
       onClearHistory={handleClearHistory}
@@ -318,7 +342,7 @@ export default function App() {
                 />
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || question.trim().length < 3}
                   className="shrink-0 rounded-[4px] bg-[var(--accent-btn)] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[var(--accent-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Ask
@@ -359,18 +383,16 @@ export default function App() {
               </div>
             ) : null}
 
-            {sql || sqlOpen ? (
-              <SqlEditor
-                open={sqlOpen}
-                onToggle={() => setSqlOpen((prev) => !prev)}
-                sql={sql}
-                onChange={setSql}
-                onRun={() => void runSqlQuery(sql)}
-                onCancel={handleCancel}
-                loading={loading}
-                dark={dark}
-              />
-            ) : null}
+            <SqlEditor
+              open={sqlOpen}
+              onToggle={() => setSqlOpen((prev) => !prev)}
+              sql={sql}
+              onChange={setSql}
+              onRun={() => void runSqlQuery(sql)}
+              onCancel={handleCancel}
+              loading={loading}
+              dark={dark}
+            />
 
             {loading ? (
               <section
@@ -395,7 +417,7 @@ export default function App() {
                   Explore the Chinook music store
                 </h2>
                 <p className="mx-auto mb-6 max-w-[54ch] text-sm text-[var(--ink-muted)]">
-                  Ask a question in plain English to generate read-only PostgreSQL, or open the SQL editor below to write your own query.
+                  Ask a question in plain English to generate read-only PostgreSQL, or write your own query in the SQL editor above.
                 </p>
                 <ul className="flex flex-col divide-y divide-[var(--line)] overflow-hidden rounded-[6px] border border-[var(--line)] bg-[var(--surface)] text-left">
                   {STARTER_QUESTIONS.map((item) => (
@@ -430,39 +452,32 @@ export default function App() {
             ) : null}
 
             {!loading && result !== null ? (
-              result.rows.length === 0 ? (
-                error ? null : (
+              <>
+                {assumption ? (
+                  <p className="rounded-[6px] border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-sm text-[var(--ink-muted)]">
+                    <span className="font-semibold text-[var(--ink)]">Assumed:</span>{" "}
+                    {assumption}
+                  </p>
+                ) : null}
+                {result.rows.length === 0 ? (
                   <section className="rounded-[6px] border border-[var(--line)] bg-[var(--surface)] px-5 py-6 text-sm text-[var(--ink-muted)]">
                     The query ran but returned no rows.
                   </section>
-                )
-              ) : (
-                <>
-                  {chart ? (
-                    <ResultChart
-                      chart={chart}
-                      yLabel={result.columns[1]}
-                      allValues={result.rows.map((r) => Number(r[1]))}
-                    />
-                  ) : null}
-                  <ResultsTable result={result} />
-                </>
-              )
-            ) : null}
-
-            {!sql && !sqlOpen ? (
-              <div className={result === null && !error ? "mx-auto w-full max-w-2xl" : ""}>
-                <SqlEditor
-                  open={sqlOpen}
-                  onToggle={() => setSqlOpen((prev) => !prev)}
-                  sql={sql}
-                  onChange={setSql}
-                  onRun={() => void runSqlQuery(sql)}
-                  onCancel={handleCancel}
-                  loading={loading}
-                  dark={dark}
-                />
-              </div>
+                ) : (
+                  <>
+                    {chart ? (
+                      <ChartBoundary key={result.sql}>
+                        <ResultChart
+                          chart={chart}
+                          yLabel={result.columns[1]}
+                          allValues={result.rows.map((r) => Number(r[1]))}
+                        />
+                      </ChartBoundary>
+                    ) : null}
+                    <ResultsTable result={result} />
+                  </>
+                )}
+              </>
             ) : null}
           </main>
         </div>
