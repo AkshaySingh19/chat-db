@@ -2,6 +2,7 @@
 
 import sqlglot
 from sqlglot import exp
+from sqlglot.optimizer.scope import build_scope
 
 TABLES = {
     "album",
@@ -90,6 +91,13 @@ def check(sql):
 
 
 def uses_data(sql):
-    """True if the query reads at least one real table."""
+    """True if the query reads at least one real (non-CTE) allowlisted table."""
     tree = sqlglot.parse_one(sql, read="postgres")
-    return any(t.name.lower() in TABLES for t in tree.find_all(exp.Table))
+    scope = build_scope(tree)
+    if scope is None:
+        return False
+    return any(
+        isinstance(source, exp.Table) and source.name.lower() in TABLES
+        for s in scope.traverse()
+        for _alias, source in s.selected_sources.values()
+    )

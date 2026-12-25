@@ -150,6 +150,20 @@ def test_is_rate_limit_detects_common_quota_messages():
     assert not run_eval.is_rate_limit(Exception('column "foo" does not exist'))
 
 
+def test_is_rate_limit_checks_chained_cause_for_llm_unavailable():
+    from app.llm import LLMUnavailable
+
+    try:
+        try:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED")
+        except RuntimeError as inner:
+            raise LLMUnavailable() from inner
+    except LLMUnavailable as wrapped:
+        assert run_eval.is_rate_limit(wrapped)
+
+    assert not run_eval.is_rate_limit(LLMUnavailable())
+
+
 def test_write_sql_with_backoff_waits_and_retries_after_a_rate_limit(monkeypatch):
     waits = []
     replies = [Exception("429 RESOURCE_EXHAUSTED"), "SELECT 1"]

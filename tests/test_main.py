@@ -91,8 +91,9 @@ def test_health_returns_503_when_db_down(fake_run_query):
     assert response.json() == {"detail": "The database is unavailable."}
 
 
-def test_docs_hidden_in_production(monkeypatch):
-    monkeypatch.setenv("ENV", "production")
+@pytest.mark.parametrize("env_value", ["production", "Production", " PRODUCTION "])
+def test_docs_hidden_in_production(monkeypatch, env_value):
+    monkeypatch.setenv("ENV", env_value)
     spec = importlib.util.spec_from_file_location("app_main_prod_check", main.__file__)
     prod_mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(prod_mod)
@@ -267,8 +268,9 @@ def test_ask_returns_503_when_llm_unavailable(fake_write_sql, fake_run_query):
     }
 
 
-def test_ask_paused_when_ask_enabled_false(monkeypatch, fake_write_sql, fake_run_query):
-    monkeypatch.setenv("ASK_ENABLED", "false")
+@pytest.mark.parametrize("flag", ["false", "False", "FALSE", "0", " off "])
+def test_ask_paused_when_ask_enabled_false(monkeypatch, fake_write_sql, fake_run_query, flag):
+    monkeypatch.setenv("ASK_ENABLED", flag)
     llm_calls = fake_write_sql("SELECT count(*) FROM customer")
 
     response = client.post("/ask", json={"question": "How many customers?"})

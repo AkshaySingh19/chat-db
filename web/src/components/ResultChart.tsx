@@ -1,3 +1,4 @@
+import { useId } from "react";
 import {
   Area,
   AreaChart,
@@ -132,7 +133,7 @@ export function ResultChart({ chart, yLabel, allValues }: ResultChartProps) {
     ? Math.max(...chart.data.map((d) => d.label.length), 8)
     : 12;
   const yAxisWidth = isHorizontal ? Math.min(180, Math.max(88, maxLabelChars * 7.2 + 12)) : 56;
-  const gradientId = "chart-area-fill";
+  const gradientId = `chart-area-fill-${useId().replace(/:/g, "")}`;
 
   return (
     <section

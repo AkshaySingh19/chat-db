@@ -77,8 +77,13 @@ def rows_match(expected_rows, actual_rows, ordered=False):
 
 
 def is_rate_limit(error):
-    """True when an LLM error looks like a free-tier rate limit or quota error."""
-    text = str(error).lower()
+    """True when an LLM error (or its chained cause) looks like a rate limit or quota error."""
+    parts = []
+    current = error
+    while current is not None and len(parts) < 5:
+        parts.append(str(current))
+        current = current.__cause__
+    text = " ".join(parts).lower()
     return any(
         marker in text
         for marker in ("429", "resource_exhausted", "rate limit", "quot", "too many requests")

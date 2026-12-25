@@ -182,11 +182,13 @@ export default function App() {
 
     try {
       const data = await ask(q, controller.signal);
+      if (abortRef.current !== controller) return;
       setResult(data);
       setSql(data.sql);
       setSqlOpen(true);
       pushHistory({ question: q, sql: data.sql, kind: "ask" });
     } catch (err) {
+      if (abortRef.current !== controller) return;
       const msg = err instanceof Error ? err.message : "Something went wrong.";
       setError(msg);
       if (sql) setSqlOpen(true);
@@ -217,10 +219,12 @@ export default function App() {
 
     try {
       const data = await run(q, controller.signal);
+      if (abortRef.current !== controller) return;
       setResult(data);
       setSql(data.sql);
       pushHistory({ question: "", sql: data.sql, kind: "run" });
     } catch (err) {
+      if (abortRef.current !== controller) return;
       const msg = err instanceof Error ? err.message : "Something went wrong.";
       setError(msg);
       setSqlOpen(true);

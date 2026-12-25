@@ -31,7 +31,7 @@ def everyone() -> str:
 
 limiter = Limiter(key_func=_client_key)
 
-PROD = os.getenv("ENV") == "production"
+PROD = os.getenv("ENV", "").strip().lower() == "production"
 app = FastAPI(
     title="Chat with your Database",
     docs_url=None if PROD else "/docs",
@@ -106,7 +106,7 @@ REFUSAL = (
 @limiter.limit("5/minute")
 @limiter.shared_limit("200/day", scope="ask-all", key_func=everyone)
 def ask(request: Request, body: Ask) -> dict:
-    if os.getenv("ASK_ENABLED", "true") == "false":
+    if os.getenv("ASK_ENABLED", "true").strip().lower() in ("false", "0", "no", "off"):
         raise HTTPException(503, "Questions are paused. You can still run SQL.")
     if not any(ch.isalpha() for ch in body.question):
         raise HTTPException(400, REFUSAL)

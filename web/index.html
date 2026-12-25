@@ -13,7 +13,7 @@
           var dark = saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) {
             document.documentElement.classList.add("dark");
-            document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0F1419");
+            document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#0F1419");
           }
         } catch (e) {}
       })();
