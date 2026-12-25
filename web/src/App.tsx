@@ -439,7 +439,11 @@ export default function App() {
               ) : (
                 <>
                   {chart ? (
-                    <ResultChart chart={chart} yLabel={result.columns[1]} />
+                    <ResultChart
+                      chart={chart}
+                      yLabel={result.columns[1]}
+                      allValues={result.rows.map((r) => Number(r[1]))}
+                    />
                   ) : null}
                   <ResultsTable result={result} />
                 </>
