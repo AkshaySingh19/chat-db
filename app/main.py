@@ -1,47 +1,62 @@
-"""FastAPI app: turn a plain-English question into SQL and return the rows."""
+"""FastAPI app: schema browser, safe SQL runner, and natural-language /ask endpoint."""
 
-import logging
 import os
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.encoders import jsonable_encoder
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, StringConstraints
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
-from app.db import get_schema, run_query
+from app.db import get_schema, get_tables, run_query
+from app.errors import FIXABLE, message, server_error
 from app.llm import write_sql
-from app.rate_limit import SlidingWindowLimiter
 from app.safety import check
-
-logger = logging.getLogger(__name__)
-
-app = FastAPI(title="Chat with your Database")
-
-MAX_ATTEMPTS = 3
-FAILED_MESSAGE = "Could not answer. Try rephrasing."
-RATE_LIMITED_MESSAGE = "Too many questions right now. Please wait a moment and try again."
-
-RATE_LIMIT_REQUESTS = int(os.environ.get("RATE_LIMIT_REQUESTS", "10"))
-RATE_LIMIT_WINDOW_SECONDS = float(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "60"))
-
-limiter = SlidingWindowLimiter(RATE_LIMIT_REQUESTS, RATE_LIMIT_WINDOW_SECONDS)
-
-
-class Ask(BaseModel):
-    question: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
-    ]
 
 
 def _client_key(request: Request) -> str:
-    """Identify the visitor: the proxy-added (right-most) X-Forwarded-For IP, else the socket."""
+    """Use the proxy-added (right-most) X-Forwarded-For IP, else the socket address."""
     forwarded = request.headers.get("x-forwarded-for", "")
     parts = [part.strip() for part in forwarded.split(",") if part.strip()]
     if parts:
         return parts[-1]
-    if request.client and request.client.host:
-        return request.client.host
-    return "unknown"
+    return get_remote_address(request)
+
+
+def everyone() -> str:
+    return "everyone"
+
+
+limiter = Limiter(key_func=_client_key)
+
+app = FastAPI(title="Chat with your Database")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[os.getenv("SITE_URL", "http://localhost:5173").rstrip("/")],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+
+class Ask(BaseModel):
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+    ]
+
+
+class Run(BaseModel):
+    sql: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
+    ]
+
+
+def execute(sql: str) -> dict:
+    check(sql)
+    return {"sql": sql, **run_query(sql)}
 
 
 @app.get("/health")
@@ -50,27 +65,39 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/ask")
-def ask(body: Ask, request: Request) -> dict[str, Any]:
-    """Answer a question with generated SQL and rows, retrying up to 3 times."""
-    client_key = _client_key(request)
-    if not limiter.allow(client_key):
-        logger.warning("Rate limit hit for %s", client_key)
-        raise HTTPException(
-            status_code=429,
-            detail=RATE_LIMITED_MESSAGE,
-            headers={"Retry-After": str(int(RATE_LIMIT_WINDOW_SECONDS))},
-        )
+@app.get("/schema")
+@limiter.limit("30/minute")
+def schema(request: Request) -> dict:
+    try:
+        return {"tables": get_tables()}
+    except Exception as e:
+        raise server_error(e)
 
-    schema, error = get_schema(), None
-    for _ in range(MAX_ATTEMPTS):
-        try:
-            sql = write_sql(body.question, schema, error)
-            check(sql)
-            columns, rows = run_query(sql)
-            # Decimal -> number and date -> ISO string for plain JSON output.
-            return jsonable_encoder({"sql": sql, "columns": columns, "rows": rows})
-        except Exception as exc:
-            error = str(exc)
-    logger.warning("Question failed after %d attempts: %s", MAX_ATTEMPTS, error)
-    raise HTTPException(status_code=400, detail=FAILED_MESSAGE)
+
+@app.post("/run")
+@limiter.limit("20/minute")
+@limiter.shared_limit("100/minute", scope="run-all", key_func=everyone)
+def run(request: Request, body: Run) -> dict:
+    try:
+        return execute(body.sql)
+    except FIXABLE as e:
+        raise HTTPException(400, message(e))
+    except Exception as e:
+        raise server_error(e)
+
+
+@app.post("/ask")
+@limiter.limit("5/minute")
+@limiter.shared_limit("200/day", scope="ask-all", key_func=everyone)
+def ask(request: Request, body: Ask) -> dict:
+    try:
+        context, error = get_schema(), None
+        for _ in range(3):
+            sql = write_sql(body.question, context, error)
+            try:
+                return execute(sql)
+            except FIXABLE as e:
+                error = message(e)
+    except Exception as e:
+        raise server_error(e)
+    raise HTTPException(400, "Could not answer. Try rephrasing.")

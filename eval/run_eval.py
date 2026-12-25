@@ -116,7 +116,7 @@ def generate(question, schema):
         try:
             sql = write_sql_with_backoff(question, schema, error)
             check(sql)
-            _, rows = run_query(sql)
+            rows = run_query(sql)["rows"]
             return {
                 "sql": sql,
                 "rows": rows,
@@ -153,7 +153,7 @@ def evaluate(questions, schema, delay=0.0):
         if index > 1 and delay:
             time.sleep(delay)
         try:
-            _, expected_rows = run_query(item["sql"])
+            expected_rows = run_query(item["sql"])["rows"]
         except Exception as exc:
             raise RuntimeError(f"Reference SQL failed for {item['id']}: {exc}") from exc
 

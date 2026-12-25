@@ -8,7 +8,7 @@ from langchain.chat_models import init_chat_model
 
 load_dotenv()
 
-model = init_chat_model(os.environ["MODEL"])
+model = init_chat_model(os.environ["MODEL"], timeout=15, max_retries=0)
 
 COLUMN_NOTES = {
     "customer": "- customer: people who buy music; support_rep_id is the employee who supports them; country is the customer's country.",
@@ -18,7 +18,7 @@ COLUMN_NOTES = {
     "track": "- track: name is the track title; milliseconds is the duration; bytes is the file size; unit_price is the track price; composer is often NULL; genre_id links to genre, album_id to album, media_type_id to media_type.",
     "album": "- album: belongs to an artist; title is the album title.",
     "artist": "- artist: name is the artist name.",
-    "genre": "- genre: name is the genre name.",
+    "genre": "- genre: name is the genre name. To measure what a genre earns, join genre -> track -> invoice_line and sum invoice_line.unit_price * invoice_line.quantity.",
     "playlist": "- playlist and playlist_track: playlists hold tracks through playlist_track; playlist names are not unique, so group by playlist_id when counting.",
     "media_type": "- media_type: name is the media format.",
 }
@@ -69,7 +69,7 @@ TABLE_KEYWORDS = {
     "invoice_line": {
         "invoice_line", "line", "lines", "revenue", "sales", "sold", "sell",
         "sells", "units", "unit", "quantity", "purchased", "bought", "spent",
-        "spending", "unit_price",
+        "spending", "unit_price", "earn", "earns", "earned", "earnings",
     },
     "media_type": {"media", "type", "types", "format", "formats", "mpeg", "aac"},
     "playlist": {"playlist", "playlists"},
@@ -170,6 +170,7 @@ def build_prompt(question, schema, error=None):
         if selected is None or used_tables <= selected
     )
     prompt = f"""Write one PostgreSQL SELECT query. Return only SQL.
+When a question does not ask for specific extra columns, return just the label or date first and the requested metric second.
 Schema:
 {schema_text}
 Column notes:

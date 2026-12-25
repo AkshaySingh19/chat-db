@@ -46,7 +46,7 @@ READER_ROLE = "reader"
 
 
 def strip_psql_only(text):
-    """Remove DROP/CREATE DATABASE and \c lines from the Chinook SQL script."""
+    r"""Remove DROP/CREATE DATABASE and \c lines from the Chinook SQL script."""
     return "\n".join(line for line in text.splitlines() if not PSQL_ONLY_LINE.match(line))
 
 
@@ -126,10 +126,27 @@ def _ensure_reader_role(conn, password):
         sql.SQL("ALTER ROLE {} SET statement_timeout = '5s'").format(
             sql.Identifier(READER_ROLE)
         ),
+        sql.SQL("ALTER ROLE {} CONNECTION LIMIT 10").format(
+            sql.Identifier(READER_ROLE)
+        ),
+        sql.SQL("REVOKE TEMPORARY ON DATABASE {} FROM PUBLIC").format(
+            sql.Identifier(database)
+        ),
     ]
     for statement in statements:
         conn.execute(statement)
     conn.commit()
+    # Managed hosts such as Render deny temp_file_limit to non-superusers.
+    try:
+        conn.execute(
+            sql.SQL("ALTER ROLE {} SET temp_file_limit = '100MB'").format(
+                sql.Identifier(READER_ROLE)
+            )
+        )
+        conn.commit()
+    except errors.InsufficientPrivilege:
+        conn.rollback()
+        print("Warning: temp_file_limit requires superuser privileges; skipped.")
 
 
 def _verify_reader(reader_url):

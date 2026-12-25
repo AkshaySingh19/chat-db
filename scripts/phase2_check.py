@@ -41,12 +41,12 @@ def ask(question, schema):
     """Write SQL for the question, retrying once with the error if the query fails."""
     sql = write_sql(question, schema)
     try:
-        columns, rows = run_query(sql)
-        return sql, columns, rows, None
+        result = run_query(sql)
+        return sql, result["columns"], result["rows"], None
     except Exception as first_error:
         sql = write_sql(question, schema, error=str(first_error))
-        columns, rows = run_query(sql)
-        return sql, columns, rows, str(first_error)
+        result = run_query(sql)
+        return sql, result["columns"], result["rows"], str(first_error)
 
 
 def main():

@@ -64,7 +64,8 @@ def test_every_reference_sql_passes_the_safety_check():
 
 def test_every_reference_sql_runs_and_returns_a_usable_result():
     for item in load("questions.json") + load("holdout.json"):
-        columns, rows = run_query(item["sql"])
+        result = run_query(item["sql"])
+        columns, rows = result["columns"], result["rows"]
 
         assert columns, item["id"]
         assert 0 < len(rows) <= 500, item["id"]

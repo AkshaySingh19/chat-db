@@ -1,4 +1,4 @@
-"""Tests for app.safety: only a single read-only query is allowed."""
+"""Tests for app.safety: allowlist tables, block dangerous functions, single read-only query."""
 
 import pytest
 
@@ -15,6 +15,8 @@ from app.safety import check
         "SELECT (SELECT count(*) FROM album) AS albums",
         "SELECT 1 UNION SELECT 2",
         "SELECT * FROM customer;",
+        "SELECT * FROM public.customer LIMIT 5",
+        "SELECT count(*) FROM generate_series(1,100) a",
     ],
 )
 def test_check_allows_single_read_only_queries(sql):
@@ -25,6 +27,7 @@ def test_check_allows_single_read_only_queries(sql):
     "sql",
     [
         "DELETE FROM customer",
+        "DELETE FROM genre",
         "UPDATE customer SET country = 'X'",
         "INSERT INTO genre (genre_id, name) VALUES (999, 'x')",
         "DROP TABLE customer",
@@ -54,6 +57,41 @@ def test_check_rejects_writes_multiple_statements_and_non_queries(sql):
 )
 def test_check_rejects_write_or_lock_nodes_hidden_inside_a_select(sql):
     with pytest.raises(ValueError, match="read-only"):
+        check(sql)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT * FROM pg_catalog.pg_roles",
+        "SELECT * FROM information_schema.tables",
+        "SELECT * FROM unknown_table",
+        "SELECT * FROM other_schema.customer",
+        "SELECT * FROM other_db.public.customer",
+    ],
+)
+def test_check_rejects_non_allowlisted_tables_and_schemas(sql):
+    with pytest.raises(ValueError, match="Table not allowed"):
+        check(sql)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT pg_sleep(600)",
+        "SELECT pg_catalog.pg_sleep(600)",
+        "SELECT set_config('statement_timeout','0',false)",
+        "SELECT dblink('host=evil', 'select 1')",
+        "SELECT lo_export(1, '/tmp/x')",
+        "SELECT query_to_xml('select 1', true, false, '')",
+        "SELECT table_to_xml('customer', true, false, '')",
+        "SELECT schema_to_xml('public', true, false, '')",
+        "SELECT database_to_xml(true, false, '')",
+        "SELECT cursor_to_xml('c', 1, true, false, '')",
+    ],
+)
+def test_check_rejects_blocked_functions(sql):
+    with pytest.raises(ValueError, match="Function not allowed"):
         check(sql)
 
 

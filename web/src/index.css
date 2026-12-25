@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+}
+
+@layer base {
+  html {
+    background-color: #F7F8FA;
+    color: #17202A;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  ::selection {
+    background-color: rgba(36, 71, 213, 0.18);
+    color: #17202A;
+  }
+
+  button,
+  a,
+  input,
+  summary {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2447D5;
+    outline-offset: 2px;
+  }
+}
+
+.cm-editor {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  background-color: #FFFFFF;
+}
+
+.cm-editor .cm-scroller {
+  font-family: var(--font-mono);
+  line-height: 1.5;
+}
+
+.cm-editor.cm-focused {
+  outline: 2px solid #2447D5;
+  outline-offset: -2px;
+}
+
+.cm-editor .cm-gutters {
+  background-color: #F7F8FA;
+  border-right: 1px solid #D9DEE5;
+  color: #52606D;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

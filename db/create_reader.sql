@@ -16,3 +16,6 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO reader;
 
 ALTER ROLE reader SET default_transaction_read_only = on;
 ALTER ROLE reader SET statement_timeout = '5s';
+ALTER ROLE reader SET temp_file_limit = '100MB';
+ALTER ROLE reader CONNECTION LIMIT 10;
+REVOKE TEMPORARY ON DATABASE chinook FROM PUBLIC;

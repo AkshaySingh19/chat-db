@@ -27,7 +27,7 @@ def test_ask_retries_once_with_the_previous_error(monkeypatch):
     def fake_run_query(sql):
         if sql == "SELECT broken":
             raise RuntimeError("column does not exist")
-        return ["count"], [(59,)]
+        return {"columns": ["count"], "types": ["number"], "rows": [[59]], "truncated": False}
 
     monkeypatch.setattr(phase2_check, "write_sql", fake_write_sql)
     monkeypatch.setattr(phase2_check, "run_query", fake_run_query)
@@ -37,7 +37,7 @@ def test_ask_retries_once_with_the_previous_error(monkeypatch):
     assert calls == [None, "column does not exist"]
     assert sql == "SELECT 1"
     assert columns == ["count"]
-    assert rows == [(59,)]
+    assert rows == [[59]]
     assert retried_error == "column does not exist"
 
 

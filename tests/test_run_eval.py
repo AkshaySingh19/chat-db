@@ -61,13 +61,17 @@ def test_generate_retries_rejected_sql_then_returns_the_good_answer(monkeypatch)
 
     monkeypatch.setattr(run_eval, "write_sql", fake_write_sql)
     monkeypatch.setattr(
-        run_eval, "run_query", lambda sql: (["count"], [(59,)]) if "count" in sql else (_ for _ in ()).throw(AssertionError(sql))
+        run_eval,
+        "run_query",
+        lambda sql: {"columns": ["count"], "types": ["number"], "rows": [[59]], "truncated": False}
+        if "count" in sql
+        else (_ for _ in ()).throw(AssertionError(sql)),
     )
 
     answer = run_eval.generate("How many customers?", "schema")
 
     assert answer["sql"] == "SELECT count(*) FROM customer"
-    assert answer["rows"] == [(59,)]
+    assert answer["rows"] == [[59]]
     assert answer["attempts"] == 2
     assert answer["error"] is None
     assert calls[0] is None
@@ -84,7 +88,7 @@ def test_generate_retries_when_the_query_fails_in_the_database(monkeypatch):
     def fake_run_query(sql):
         if "missing" in sql:
             raise RuntimeError('column "missing" does not exist')
-        return ["count"], [(59,)]
+        return {"columns": ["count"], "types": ["number"], "rows": [[59]], "truncated": False}
 
     monkeypatch.setattr(run_eval, "write_sql", fake_write_sql)
     monkeypatch.setattr(run_eval, "run_query", fake_run_query)
@@ -92,7 +96,7 @@ def test_generate_retries_when_the_query_fails_in_the_database(monkeypatch):
     answer = run_eval.generate("How many customers?", "schema")
 
     assert answer["sql"] == "SELECT count(*) FROM customer"
-    assert answer["rows"] == [(59,)]
+    assert answer["rows"] == [[59]]
     assert answer["attempts"] == 2
     assert calls[1] == 'column "missing" does not exist'
 
@@ -203,8 +207,13 @@ def test_evaluate_compares_generated_rows_against_reference_rows(monkeypatch):
         },
     ]
     reference_results = {
-        questions[0]["sql"]: (["count"], [(59,)]),
-        questions[1]["sql"]: (["country", "count"], [("USA", 13), ("Canada", 8)]),
+        questions[0]["sql"]: {"columns": ["count"], "types": ["number"], "rows": [[59]], "truncated": False},
+        questions[1]["sql"]: {
+            "columns": ["country", "count"],
+            "types": ["text", "number"],
+            "rows": [["USA", 13], ["Canada", 8]],
+            "truncated": False,
+        },
     }
     monkeypatch.setattr(run_eval, "run_query", lambda sql: reference_results[sql])
     answers = {
@@ -239,7 +248,11 @@ def test_evaluate_marks_generation_errors_as_failures(monkeypatch):
             "ordered": False,
         }
     ]
-    monkeypatch.setattr(run_eval, "run_query", lambda sql: (["n"], [(1,)]))
+    monkeypatch.setattr(
+        run_eval,
+        "run_query",
+        lambda sql: {"columns": ["n"], "types": ["number"], "rows": [[1]], "truncated": False},
+    )
     monkeypatch.setattr(
         run_eval,
         "generate",

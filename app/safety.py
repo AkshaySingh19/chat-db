@@ -1,8 +1,32 @@
-"""SQL safety check: allow only a single read-only PostgreSQL query."""
+"""SQL safety check: allow only a single read-only query over Chinook tables."""
 
 import sqlglot
 from sqlglot import exp
 
+TABLES = {
+    "album",
+    "artist",
+    "customer",
+    "employee",
+    "genre",
+    "invoice",
+    "invoice_line",
+    "media_type",
+    "playlist",
+    "playlist_track",
+    "track",
+}
+BLOCKED = (
+    "pg_",
+    "set_config",
+    "dblink",
+    "lo_",
+    "query_to",
+    "table_to",
+    "schema_to",
+    "database_to",
+    "cursor_to",
+)
 # Statements or clauses that can change data, schema, or session state.
 FORBIDDEN_NODES = (
     exp.Insert,
@@ -33,19 +57,33 @@ FORBIDDEN_NODES = (
 
 
 def check(sql):
-    """Raise ValueError unless sql is exactly one read-only SELECT query."""
+    """Raise ValueError unless sql is one read-only SELECT over allowlisted tables."""
     try:
-        statements = sqlglot.parse(sql, read="postgres")
+        parts = sqlglot.parse(sql, read="postgres")
     except sqlglot.errors.ParseError as error:
         raise ValueError(f"Could not parse SQL: {error}") from error
 
-    statements = [statement for statement in statements if statement is not None]
-    if len(statements) != 1 or not isinstance(statements[0], exp.Query):
+    parts = [part for part in parts if part is not None]
+    if len(parts) != 1 or not isinstance(parts[0], exp.Query):
         raise ValueError("Only a single SELECT query is allowed")
 
-    for node in statements[0].walk():
+    tree = parts[0]
+    for node in tree.walk():
         if isinstance(node, FORBIDDEN_NODES):
             raise ValueError(
                 "Only read-only SELECT queries are allowed "
                 f"(found {type(node).__name__})"
             )
+
+    ctes = {c.alias_or_name.lower() for c in tree.find_all(exp.CTE)}
+    for table in tree.find_all(exp.Table):
+        name, schema, catalog = table.name.lower(), table.db.lower(), table.catalog.lower()
+        if not name:  # A function used in FROM, checked below.
+            continue
+        if catalog or schema not in ("", "public") or name not in TABLES | ctes:
+            raise ValueError(f"Table not allowed: {table.name}")
+
+    for func in tree.find_all(exp.Func):
+        name = func.name if isinstance(func, exp.Anonymous) else func.sql_name()
+        if name.lower().startswith(BLOCKED):
+            raise ValueError(f"Function not allowed: {name.lower()}")
