@@ -6,6 +6,4 @@ psycopg[binary]==3.3.11
 sqlglot==30.41.0
 python-dotenv==1.2.4
 slowapi==0.1.10
-streamlit==1.69.0
-pandas==3.1.2
 requests==2.34.2

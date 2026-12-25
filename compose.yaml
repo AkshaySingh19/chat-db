@@ -1,6 +1,7 @@
-# Local containerized stack: Postgres + FastAPI + Streamlit UI.
+# Local backend stack: Postgres + FastAPI.
 # Usage: docker compose up --build
 # Needs GEMINI_API_KEY in .env (Compose reads the project-root .env file).
+# Run the React workbench separately: cd web && npm run dev
 # The database is not published on the host, so it won't clash with the local `pg` container.
 
 services:
@@ -30,27 +31,11 @@ services:
       DATABASE_URL: postgresql://reader:reader@db:5432/chinook
       GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in .env}
       MODEL: ${MODEL:-google_genai:gemini-3.5-flash-lite}
-      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-10}
-      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      SITE_URL: ${SITE_URL:-http://localhost:5173}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
       db:
-        condition: service_healthy
-    restart: unless-stopped
-
-  ui:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    environment:
-      APP_ROLE: ui
-      API_URL: http://api:8000
-      PORT: "8501"
-    ports:
-      - "127.0.0.1:8501:8501"
-    depends_on:
-      api:
         condition: service_healthy
     restart: unless-stopped
 

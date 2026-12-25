@@ -1,7 +1,6 @@
 """Shared pytest fixtures for the chat-db tests."""
 
 import os
-import sys
 from pathlib import Path
 
 import psycopg
@@ -11,11 +10,6 @@ from dotenv import load_dotenv
 # Load .env from the project root before any test reads DATABASE_URL.
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
-
-# Streamlit adds ui/ to sys.path when the app runs; mirror that for tests.
-UI_DIR = ROOT / "ui"
-if str(UI_DIR) not in sys.path:
-    sys.path.insert(0, str(UI_DIR))
 
 
 @pytest.fixture
