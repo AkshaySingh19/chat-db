@@ -89,29 +89,32 @@ export function ResultsTable({ result }: ResultsTableProps) {
   const rowLabel = rowCount === 1 ? "1 row" : `${intFmt.format(rowCount)} rows`;
 
   return (
-    <section aria-label="Query results" className="bg-white">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D9DEE5] px-4 py-2.5 sm:px-6">
-        <h2 className="text-sm font-semibold text-[#17202A]">
+    <section
+      aria-label="Query results"
+      className="overflow-hidden rounded-[6px] border border-[var(--line)] bg-[var(--surface)]"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] px-4 py-2.5 sm:px-5">
+        <h2 className="text-sm font-semibold text-[var(--ink)]">
           Results
-          <span className="ml-2 font-normal text-[#52606D] tabular-nums">
+          <span className="ml-2 font-normal text-[var(--ink-muted)] tabular-nums">
             {rowLabel}
           </span>
         </h2>
         {result.truncated ? (
           <p
             role="status"
-            className="rounded-[4px] border border-[#FEDF89] bg-[#FFFAEB] px-2 py-0.5 text-xs font-semibold text-[#8A5300]"
+            className="rounded-[4px] border border-[var(--warn-line)] bg-[var(--warn-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--warn)]"
           >
             Showing the first 500 rows.
           </p>
         ) : null}
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="max-h-[460px] overflow-auto">
         <table className="w-full border-collapse text-left text-sm">
-          <thead>
+          <thead className="sticky top-0 z-10 bg-[var(--bg)]">
             {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id} className="border-b border-[#D9DEE5] bg-[#F7F8FA]">
+              <tr key={headerGroup.id} className="border-b border-[var(--line)]">
                 {headerGroup.headers.map((header, idx) => {
                   const colType = result.types[idx] ?? "other";
                   const dir = header.column.getIsSorted();
@@ -126,14 +129,14 @@ export function ResultsTable({ result }: ResultsTableProps) {
                       key={header.id}
                       scope="col"
                       aria-sort={ariaSort}
-                      className={`whitespace-nowrap px-4 py-2 font-semibold text-[#17202A] sm:px-6 ${
+                      className={`whitespace-nowrap px-4 py-2 font-semibold text-[var(--ink)] sm:px-5 ${
                         colType === "number" ? "text-right" : "text-left"
                       }`}
                     >
                       <button
                         type="button"
                         onClick={header.column.getToggleSortingHandler()}
-                        className={`inline-flex items-center gap-1 hover:text-[#2447D5] ${
+                        className={`inline-flex items-center gap-1 hover:text-[var(--accent)] ${
                           colType === "number" ? "flex-row-reverse" : ""
                         }`}
                       >
@@ -143,7 +146,7 @@ export function ResultsTable({ result }: ResultsTableProps) {
                         <span
                           aria-hidden="true"
                           className={`text-[11px] leading-none ${
-                            dir ? "text-[#2447D5]" : "text-[#8A97A5]"
+                            dir ? "text-[var(--accent)]" : "text-[var(--sort-idle)]"
                           }`}
                         >
                           {dir === "asc" ? "▲" : dir === "desc" ? "▼" : "↕"}
@@ -155,20 +158,24 @@ export function ResultsTable({ result }: ResultsTableProps) {
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-[#D9DEE5]">
+          <tbody className="divide-y divide-[var(--line)]">
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="hover:bg-[#F7F8FA]">
+              <tr key={row.id} className="hover:bg-[var(--bg)]">
                 {row.getAllCells().map((cell, idx) => {
                   const colType = result.types[idx] ?? "other";
                   const raw = cell.getValue();
                   return (
                     <td
                       key={cell.id}
-                      className={`max-w-[360px] truncate px-4 py-2 sm:px-6 ${
+                      className={`max-w-[360px] truncate px-4 py-2 sm:px-5 ${
                         colType === "number"
                           ? "text-right tabular-nums"
                           : "text-left"
-                      } ${raw === null || raw === undefined ? "text-[#52606D]" : "text-[#17202A]"}`}
+                      } ${
+                        raw === null || raw === undefined
+                          ? "text-[var(--ink-muted)]"
+                          : "text-[var(--ink)]"
+                      }`}
                       title={
                         raw === null || raw === undefined ? undefined : String(raw)
                       }

@@ -35,12 +35,12 @@ export function ResultChart({ chart, yLabel }: ResultChartProps) {
   return (
     <section
       aria-label={`${isLine ? "Line" : "Bar"} chart of ${yLabel}`}
-      className="border-b border-[#D9DEE5] bg-white px-4 py-4 sm:px-6"
+      className="overflow-hidden rounded-[6px] border border-[var(--line)] bg-[var(--surface)] px-4 py-4 sm:px-5"
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-[#17202A]">{yLabel}</h2>
+        <h2 className="text-sm font-semibold text-[var(--ink)]">{yLabel}</h2>
         {chart.note ? (
-          <p className="text-xs text-[#52606D]">{chart.note}</p>
+          <p className="text-xs text-[var(--ink-muted)]">{chart.note}</p>
         ) : null}
       </div>
 
@@ -49,27 +49,27 @@ export function ResultChart({ chart, yLabel }: ResultChartProps) {
           {isLine ? (
             <LineChart
               data={chart.data}
-              margin={{ top: 8, right: 16, bottom: 8, left: 8 }}
+              margin={{ top: 8, right: 16, bottom: 8, left: 4 }}
             >
               <CartesianGrid
-                stroke="#D9DEE5"
+                stroke="var(--line)"
                 strokeDasharray="0"
                 vertical={false}
               />
               <XAxis
                 dataKey="label"
                 tickFormatter={(v) => formatTick(String(v), true)}
-                tick={{ fill: "#52606D", fontSize: 12 }}
-                axisLine={{ stroke: "#D9DEE5" }}
+                tick={{ fill: "var(--ink-muted)", fontSize: 12 }}
+                axisLine={{ stroke: "var(--line)" }}
                 tickLine={false}
                 minTickGap={24}
               />
               <YAxis
                 tickFormatter={(v) => numberFmt.format(Number(v))}
-                tick={{ fill: "#52606D", fontSize: 12 }}
+                tick={{ fill: "var(--ink-muted)", fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
-                width={64}
+                width={60}
               />
               <Tooltip
                 labelFormatter={(v) => String(v).slice(0, 10)}
@@ -78,10 +78,10 @@ export function ResultChart({ chart, yLabel }: ResultChartProps) {
                   yLabel,
                 ]}
                 contentStyle={{
-                  backgroundColor: "#FFFFFF",
-                  border: "1px solid #D9DEE5",
+                  backgroundColor: "var(--surface)",
+                  border: "1px solid var(--line)",
                   borderRadius: "4px",
-                  color: "#17202A",
+                  color: "var(--ink)",
                   fontSize: "12px",
                   boxShadow: "none",
                 }}
@@ -89,28 +89,28 @@ export function ResultChart({ chart, yLabel }: ResultChartProps) {
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="#2447D5"
+                stroke="var(--accent)"
                 strokeWidth={2}
-                dot={{ r: 3, fill: "#2447D5", strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: "#2447D5" }}
+                dot={{ r: 3, fill: "var(--accent)", strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: "var(--accent)" }}
                 isAnimationActive={false}
               />
             </LineChart>
           ) : (
             <BarChart
               data={chart.data}
-              margin={{ top: 8, right: 16, bottom: 24, left: 8 }}
+              margin={{ top: 8, right: 16, bottom: 24, left: 4 }}
             >
               <CartesianGrid
-                stroke="#D9DEE5"
+                stroke="var(--line)"
                 strokeDasharray="0"
                 vertical={false}
               />
               <XAxis
                 dataKey="label"
                 tickFormatter={(v) => formatTick(String(v), false)}
-                tick={{ fill: "#52606D", fontSize: 12 }}
-                axisLine={{ stroke: "#D9DEE5" }}
+                tick={{ fill: "var(--ink-muted)", fontSize: 12 }}
+                axisLine={{ stroke: "var(--line)" }}
                 tickLine={false}
                 interval={0}
                 angle={chart.data.length > 6 ? -28 : 0}
@@ -119,29 +119,29 @@ export function ResultChart({ chart, yLabel }: ResultChartProps) {
               />
               <YAxis
                 tickFormatter={(v) => numberFmt.format(Number(v))}
-                tick={{ fill: "#52606D", fontSize: 12 }}
+                tick={{ fill: "var(--ink-muted)", fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
-                width={64}
+                width={60}
               />
               <Tooltip
                 formatter={(value) => [
                   numberFmt.format(Number(value ?? 0)),
                   yLabel,
                 ]}
-                cursor={{ fill: "rgba(36, 71, 213, 0.06)" }}
+                cursor={{ fill: "var(--accent-soft)" }}
                 contentStyle={{
-                  backgroundColor: "#FFFFFF",
-                  border: "1px solid #D9DEE5",
+                  backgroundColor: "var(--surface)",
+                  border: "1px solid var(--line)",
                   borderRadius: "4px",
-                  color: "#17202A",
+                  color: "var(--ink)",
                   fontSize: "12px",
                   boxShadow: "none",
                 }}
               />
               <Bar
                 dataKey="value"
-                fill="#2447D5"
+                fill="var(--accent)"
                 radius={[2, 2, 0, 0]}
                 isAnimationActive={false}
               />

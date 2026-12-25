@@ -29,16 +29,16 @@ export function Sidebar({
   const [expanded, setExpanded] = useState<string | null>(null);
 
   return (
-    <div className="flex h-full flex-col divide-y divide-[#D9DEE5] overflow-y-auto text-sm">
+    <div className="flex h-full flex-col divide-y divide-[var(--line)] overflow-y-auto text-sm">
       <section aria-label="Database tables" className="px-4 py-4">
-        <h2 className="mb-2 text-xs font-semibold text-[#52606D]">
+        <h2 className="mb-2 text-xs font-semibold text-[var(--ink-muted)]">
           Tables{tables.length ? ` (${tables.length})` : ""}
         </h2>
 
         {schemaError ? (
-          <p className="text-xs text-[#B42318]">{schemaError}</p>
+          <p className="text-xs text-[var(--danger)]">{schemaError}</p>
         ) : tables.length === 0 ? (
-          <p className="text-xs text-[#52606D]">Loading tables…</p>
+          <p className="text-xs text-[var(--ink-muted)]">Loading tables…</p>
         ) : (
           <ul className="space-y-0.5">
             {tables.map((table) => {
@@ -49,7 +49,7 @@ export function Sidebar({
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setExpanded(isOpen ? null : table.name)}
-                    className="flex w-full items-center gap-1.5 rounded-[4px] px-1.5 py-1 text-left text-[#17202A] hover:bg-[#EBEEF3]"
+                    className="flex w-full items-center gap-1.5 rounded-[4px] px-1.5 py-1 text-left text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
                   >
                     <svg
                       width="12"
@@ -57,7 +57,7 @@ export function Sidebar({
                       viewBox="0 0 12 12"
                       fill="none"
                       aria-hidden="true"
-                      className={`shrink-0 text-[#52606D] transition-transform duration-150 ${
+                      className={`shrink-0 text-[var(--ink-muted)] transition-transform duration-150 ${
                         isOpen ? "rotate-90" : ""
                       }`}
                     >
@@ -75,17 +75,17 @@ export function Sidebar({
                   </button>
 
                   {isOpen ? (
-                    <div className="ml-4 mt-1 mb-2 border-l border-[#D9DEE5] pl-3">
+                    <div className="ml-4 mt-1 mb-2 border-l border-[var(--line)] pl-3">
                       <ul className="space-y-0.5">
                         {table.columns.map((col) => (
                           <li
                             key={col.name}
                             className="flex items-baseline justify-between gap-2 py-0.5 text-xs"
                           >
-                            <span className="truncate text-[#17202A]" translate="no">
+                            <span className="truncate text-[var(--ink)]" translate="no">
                               {col.name}
                             </span>
-                            <span className="shrink-0 text-[#52606D]">
+                            <span className="shrink-0 text-[var(--ink-muted)]">
                               {col.type}
                             </span>
                           </li>
@@ -94,7 +94,7 @@ export function Sidebar({
                       <button
                         type="button"
                         onClick={() => onInsertTable(table.name)}
-                        className="mt-2 text-xs font-semibold text-[#2447D5] hover:underline"
+                        className="mt-2 text-xs font-semibold text-[var(--accent)] hover:underline"
                       >
                         Preview 20 rows
                       </button>
@@ -109,12 +109,12 @@ export function Sidebar({
 
       <section aria-label="Query history" className="px-4 py-4">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold text-[#52606D]">History</h2>
+          <h2 className="text-xs font-semibold text-[var(--ink-muted)]">History</h2>
           {history.length > 0 ? (
             <button
               type="button"
               onClick={onClearHistory}
-              className="text-xs text-[#52606D] hover:text-[#17202A] hover:underline"
+              className="text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline"
             >
               Clear
             </button>
@@ -122,7 +122,7 @@ export function Sidebar({
         </div>
 
         {history.length === 0 ? (
-          <p className="text-xs text-[#52606D]">
+          <p className="text-xs text-[var(--ink-muted)]">
             Asked questions appear here and stay across refreshes.
           </p>
         ) : (
@@ -132,7 +132,7 @@ export function Sidebar({
                 <button
                   type="button"
                   onClick={() => onPickHistory(item)}
-                  className="block w-full rounded-[4px] px-1.5 py-1.5 text-left text-xs text-[#17202A] hover:bg-[#EBEEF3]"
+                  className="block w-full rounded-[4px] px-1.5 py-1.5 text-left text-xs text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
                   title={item.question || item.sql}
                 >
                   <span
