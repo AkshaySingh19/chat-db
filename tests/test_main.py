@@ -233,6 +233,18 @@ def test_ask_returns_500_when_model_fails(fake_write_sql, fake_run_query):
     assert response.json() == {"detail": "Something went wrong on the server."}
 
 
+def test_ask_rejects_unanswerable_question_without_retrying(fake_write_sql, fake_run_query):
+    llm_calls = fake_write_sql("CANNOT_ANSWER")
+    queries = fake_run_query(_result(["x"], [[1]]))
+
+    response = client.post("/ask", json={"question": "aldnjsahdaj"})
+
+    assert response.status_code == 400
+    assert "question about the Chinook" in response.json()["detail"]
+    assert len(llm_calls) == 1
+    assert queries == []
+
+
 def test_ask_fetches_schema_once_per_request(monkeypatch, fake_write_sql, fake_run_query):
     schema_calls = []
     monkeypatch.setattr(

@@ -86,6 +86,12 @@ def run(request: Request, body: Run) -> dict:
         raise server_error(e)
 
 
+UNANSWERABLE_MESSAGE = (
+    "Ask a question about the Chinook music store "
+    "(for example, customers, artists, albums, tracks, genres, or sales)."
+)
+
+
 @app.post("/ask")
 @limiter.limit("5/minute")
 @limiter.shared_limit("200/day", scope="ask-all", key_func=everyone)
@@ -94,10 +100,14 @@ def ask(request: Request, body: Ask) -> dict:
         context, error = get_schema(), None
         for _ in range(3):
             sql = write_sql(body.question, context, error)
+            if sql.strip().upper().startswith("CANNOT_ANSWER"):
+                raise HTTPException(400, UNANSWERABLE_MESSAGE)
             try:
                 return execute(sql)
             except FIXABLE as e:
                 error = message(e)
+    except HTTPException:
+        raise
     except Exception as e:
         raise server_error(e)
     raise HTTPException(400, "Could not answer. Try rephrasing.")

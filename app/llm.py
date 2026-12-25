@@ -171,6 +171,7 @@ def build_prompt(question, schema, error=None):
     )
     prompt = f"""Write one PostgreSQL SELECT query. Return only SQL.
 When a question does not ask for specific extra columns, return just the label or date first and the requested metric second.
+If the input is gibberish, off-topic, asks to change or delete data, or does not ask about the schema, reply with exactly CANNOT_ANSWER. Write SQL whenever it asks about these tables, even if a filter value may match zero rows.
 Schema:
 {schema_text}
 Column notes:

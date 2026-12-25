@@ -71,6 +71,7 @@ def test_write_sql_sends_schema_and_question_to_model(fake_model):
     assert "How many customers are from Brazil?" in prompt
     assert "only" in prompt.lower()
     assert "SELECT" in prompt
+    assert "CANNOT_ANSWER" in prompt
 
 
 def test_write_sql_includes_column_descriptions(fake_model):
