@@ -16,7 +16,22 @@ A SQL exploration workbench for the [Chinook](https://github.com/lerocha/chinook
 
 ## Architecture
 
-![Architecture diagram: browser, React static site, FastAPI guardrail pipeline, Gemini API, and Chinook PostgreSQL](docs/architecture.png)
+```mermaid
+flowchart LR
+    user["Browser"] --> web["React + Vite + TypeScript<br/>web/ (Static Site)<br/>TanStack Table, Recharts, CodeMirror<br/>ChartBoundary, localStorage history"]
+    web -->|"GET /schema, POST /ask, POST /run<br/>CORS SITE_URL, 120 s timeout"| api["FastAPI<br/>app/main.py<br/>ENV=production, ASK_ENABLED"]
+
+    subgraph guardrails["Inside the API"]
+        direction TB
+        rl["slowapi rate limits<br/>ask: 5/min, 200/day shared<br/>run: 20/min, 100/min shared"] --> off["Off-topic & input checks<br/>3-500 chars, has letters,<br/>CANNOT_ANSWER refusal"]
+        off --> safety["sqlglot safety check<br/>1 read-only SELECT, table allowlist,<br/>function blocklist, uses_data()"]
+        safety --> cursor["Server-side cursor<br/>fetchmany(501), 5 s timeout"]
+    end
+
+    api --> rl
+    api -.->|"up to 3 attempts, 15 s timeout<br/>optional FALLBACK_MODEL"| gemini["Gemini API"]
+    cursor -->|"reader role<br/>read-only, conn limit 10"| db[("PostgreSQL<br/>Chinook")]
+```
 
 The React workbench is hosted as a static site on Render (with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: frame-ancestors 'none'`) and calls the FastAPI Docker service over HTTPS. Query history (questions and SQL only, with a **Clear history** button) and theme preference are kept in the browser's `localStorage`.
 
