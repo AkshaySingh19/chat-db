@@ -1,36 +1,45 @@
 # Chat with Your Database
 
-A SQL exploration workbench for the [Chinook](https://github.com/lerocha/chinook-database) music-store database (11 tables, 3,503 tracks, 59 customers). Ask a question in plain English or edit the PostgreSQL directly, run it read-only, and inspect the result as a sortable table and (when the shape fits) a chart.
+A SQL exploration workbench for the [Chinook](https://github.com/lerocha/chinook-database) music-store database (11 tables, 3,503 tracks, 59 customers). Ask a question in plain English or edit PostgreSQL directly in the always-open CodeMirror editor, run it read-only, and inspect the result as a sortable table (with light/dark mode) and auto-selected area or bar charts with summary stats.
 
 - **Live app:** <https://chat-db-web.onrender.com> (static React site; the free-tier API wakes in ~1 minute after 15 idle minutes)
-- **API health:** <https://chat-db-api.onrender.com/health> (`/docs` and `/openapi.json` are disabled when `ENV=production`)
+- **API health:** <https://chat-db-api.onrender.com/health> (`{"ok": true}` when PostgreSQL responds; `/docs` and `/openapi.json` are disabled in production)
 - **Demo video (2 minutes):** _to be recorded — script is in [Demo video](#demo-video-2-minutes)_
 
 ## Screenshots
 
-![Monthly sales line chart and table](docs/live_line.png)
+![Monthly sales area chart and table in light mode](docs/live_line.png)
 
-![Top genres bar chart capped at 20 rows](docs/live_bar.png)
+![Top genres bar chart capped at 20 rows in light mode](docs/live_bar.png)
+
+![Dark mode SQL editor and genre revenue chart](docs/live_dark.png)
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    user["Browser"] --> web["React + Vite + TypeScript<br/>web/ (Static Site)<br/>TanStack Table, Recharts, CodeMirror"]
-    web -->|"GET /schema, POST /ask, POST /run<br/>CORS SITE_URL"| api["FastAPI<br/>app/main.py"]
+    user["Browser"] --> web["React + Vite + TypeScript<br/>web/ (Static Site)<br/>TanStack Table, Recharts, CodeMirror<br/>ChartBoundary, localStorage history"]
+    web -->|"GET /schema, POST /ask, POST /run<br/>CORS SITE_URL, 120 s timeout"| api["FastAPI<br/>app/main.py<br/>ENV=production, ASK_ENABLED"]
 
     subgraph guardrails["Inside the API"]
         direction TB
-        rl["slowapi rate limits<br/>ask: 5/min, 200/day shared<br/>run: 20/min, 100/min shared"] --> safety["sqlglot safety check<br/>1 read-only SELECT, table allowlist,<br/>function blocklist"]
+        rl["slowapi rate limits<br/>ask: 5/min, 200/day shared<br/>run: 20/min, 100/min shared"] --> off["Off-topic & input checks<br/>3-500 chars, has letters,<br/>CANNOT_ANSWER refusal"]
+        off --> safety["sqlglot safety check<br/>1 read-only SELECT, table allowlist,<br/>function blocklist, uses_data()"]
         safety --> cursor["Server-side cursor<br/>fetchmany(501), 5 s timeout"]
     end
 
     api --> rl
-    api -.->|"up to 3 attempts, 15 s timeout"| gemini["Gemini API"]
+    api -.->|"up to 3 attempts, 15 s timeout<br/>optional FALLBACK_MODEL"| gemini["Gemini API"]
     cursor -->|"reader role<br/>read-only, conn limit 10"| db[("PostgreSQL<br/>Chinook")]
 ```
 
-The React workbench is hosted as a static site on Render and calls the FastAPI Docker service over HTTPS. Query history is kept in the browser's `localStorage`.
+The React workbench is hosted as a static site on Render (with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: frame-ancestors 'none'`) and calls the FastAPI Docker service over HTTPS. Query history (questions and SQL only, with a **Clear history** button) and theme preference are kept in the browser's `localStorage`.
+
+### Key features & fallbacks
+
+- **Transparent assumptions:** vague questions (for example, `"best customer"`) return a leading `-- Assumed: ...` line displayed above the results so you can verify or adjust the SQL.
+- **Resilient AI handling:** supports an optional `FALLBACK_MODEL` backup and an `ASK_ENABLED=false` kill switch; if AI is paused or unavailable, the SQL editor stays open and `/run` keeps working.
+- **Graceful UI states:** disables **Ask** below 3 characters and while loading, clears stale results before each new request, offers **Retry** on `/schema` errors without blocking the question box, wraps charts in `ChartBoundary` so render errors fall back to the table, displays `No value` for `null` cells, and supports persistent light/dark mode plus a mobile **Tables and history** drawer.
 
 ### Safety layers
 
@@ -135,6 +144,11 @@ cd web
 node --test src/chart.test.ts
 npm run build
 npm run lint
+
+# Dependency audits
+npm audit --audit-level=low
+cd ..
+uvx pip-audit -r requirements.txt
 ```
 
 ## Deploy on Render
@@ -142,7 +156,7 @@ npm run lint
 [`render.yaml`](render.yaml) defines the API Docker service (`chat-db-api`) and the static React site (`chat-db-web`):
 
 1. Create a free Render Postgres database in **Oregon** and initialize it with `scripts/init_hosted_db.py`.
-2. Apply `render.yaml` (or create services via the Render API), setting `DATABASE_URL` (internal `reader` URL), `GEMINI_API_KEY`, `MODEL`, and `SITE_URL=https://chat-db-web.onrender.com` on `chat-db-api`, and `VITE_API_URL=https://chat-db-api.onrender.com` on `chat-db-web`.
+2. Apply `render.yaml` (or create services via the Render API), setting `DATABASE_URL` (internal `reader` URL), `GEMINI_API_KEY`, `MODEL`, `ENV=production`, `ASK_ENABLED=true`, and `SITE_URL=https://chat-db-web.onrender.com` on `chat-db-api`, and `VITE_API_URL=https://chat-db-api.onrender.com` on `chat-db-web` (plus the two response headers in `render.yaml`).
 3. Rebuild `chat-db-web` whenever `VITE_API_URL` changes.
 
 > **Free-plan notes:** The API sleeps after 15 idle minutes (~1 minute wake-up), free Render Postgres expires 30 days after creation, and Render's non-superuser database owner cannot set `temp_file_limit` (`init_hosted_db.py` logs a warning and applies the other four limits).
@@ -150,11 +164,12 @@ npm run lint
 ## Limitations
 
 - **In-memory rate limits** reset on restart and are not shared across multiple API instances; shared caps (`200/day` on `/ask`, `100/min` on `/run`) can be exhausted by heavy traffic.
+- **No backup LLM configured on Render yet:** `FALLBACK_MODEL` is supported in code and tested locally, but not currently set in production (requires a second provider package/key).
 - **CORS restricts browsers only**, not `curl` or scripted API callers.
 - **Single huge value in one cell:** `fetchmany(501)` bounds row count, not the byte size of a single constructed text value. Treat this as a sample-data demo, not a service for private data.
 - **Schema selection** uses keyword lists in `app/llm.py` tailored to Chinook's 11 tables.
-- **LLM variability:** The model can still write valid SQL with the wrong meaning; read the SQL editor output for high-stakes numbers.
-- **Evaluated on Chinook only:** Accuracy scores (`50/50`, `10/10` holdout) were measured before adding the 2-column/genre-revenue prompt note; re-run `eval/run_eval.py` to record updated numbers if needed.
+- **LLM variability:** The model can still write valid SQL with the wrong meaning or misclassify edge-case prompts; read the SQL editor output (and any `Assumed:` note) for high-stakes numbers.
+- **Evaluated on Chinook only:** Accuracy scores (`50/50`, `10/10` holdout) were measured before adding the 2-column/genre-revenue notes, `-- Assumed:` rule, and off-topic/injection guardrails; re-run `eval/run_eval.py` to record updated numbers if needed.
 
 ## Demo video (2 minutes)
 
